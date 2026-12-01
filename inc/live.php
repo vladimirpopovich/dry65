@@ -81,7 +81,7 @@ function dry65_live_text_on($hex) {
 
 /* Osoblje koje može da radi (redosled prikaza). */
 function dry65_live_staff_all() {
-    return ['Jelena', 'Ema', 'Kristina']; // nova devojka se dodaje ovde kad počne
+    return ['Jelena', 'Ema', 'Kristina', 'Sara', 'Maja', 'Fatima']; // nova radnica se dodaje ovde kad počne
 }
 
 /* ---- Trenutni raw status iz opcija ---- */
@@ -184,7 +184,7 @@ function dry65_live_figure_url($tier) {
    Svaka promena statusa (wait/closed) upisuje red {vreme, wait, closed} u zasebnu
    tabelu. Ništa se ne prikazuje sad — samo se skuplja istorija da za par meseci
    ima šta da se analizira. Vremenska zona = WP podešavanje (salon = Beograd). */
-if (!defined('DRY65_LIVE_LOG_DB')) define('DRY65_LIVE_LOG_DB', 2); // verzija šeme
+if (!defined('DRY65_LIVE_LOG_DB')) define('DRY65_LIVE_LOG_DB', 3); // verzija šeme (3: imena u smeni)
 
 function dry65_live_log_table() {
     global $wpdb;
@@ -204,6 +204,7 @@ function dry65_live_log_install() {
         closed TINYINT NOT NULL DEFAULT 0,
         is_full TINYINT NOT NULL DEFAULT 0,
         staff SMALLINT NOT NULL DEFAULT 0,
+        staff_names VARCHAR(255) NOT NULL DEFAULT '',
         PRIMARY KEY (id),
         KEY logged_at (logged_at)
     ) $charset;";
@@ -225,7 +226,9 @@ function dry65_live_log_append() {
         'closed'    => get_option('dry65_live_closed', '0') === '1' ? 1 : 0,
         'is_full'   => get_option('dry65_live_full', '0') === '1' ? 1 : 0,
         'staff'     => dry65_live_schedule_staff_at(),
-    ], ['%s', '%d', '%d', '%d', '%d']);
+        // Ko je u smeni po rasporedu u tom trenutku (za analizu protoka po radnicama).
+        'staff_names' => mb_substr(implode(', ', dry65_live_schedule_now_names()), 0, 255),
+    ], ['%s', '%d', '%d', '%d', '%d', '%s']);
 }
 
 /* ============================================================
