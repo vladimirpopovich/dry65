@@ -977,6 +977,23 @@ function dry65_live_schedule_page() {
       <h1>Raspored smene</h1>
       <p style="color:#666;max-width:640px;">Nedeljni raspored. Za svako ime unesi kada počinje i završava — radnim danima (Pon–Pet) i subotom. Vremena se preklapaju (npr. jedna 8–17, druga 10–20). Nedelja = ne radi se.</p>
       <?php if (isset($_GET['saved'])): ?><div class="notice notice-success is-dismissible"><p>Raspored sačuvan.</p></div><?php endif; ?>
+      <?php if (isset($_GET['uvezeno'])):
+        $imp_err = get_transient('dry65_live_import_errors_' . get_current_user_id()) ?: []; ?>
+        <div class="notice <?php echo $imp_err ? 'notice-warning' : 'notice-success'; ?> is-dismissible">
+          <p>Uvezeno dana: <strong><?php echo (int) $_GET['uvezeno']; ?></strong>.<?php if ($imp_err): ?> Preskočeno (proveri):<?php endif; ?></p>
+          <?php if ($imp_err): ?><ul style="margin:0 0 8px 18px;list-style:disc;"><?php foreach ($imp_err as $e): ?><li><?php echo esc_html($e); ?></li><?php endforeach; ?></ul><?php endif; ?>
+        </div>
+      <?php endif; ?>
+      <details style="max-width:680px;margin:10px 0 4px;background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:10px 14px;">
+        <summary style="cursor:pointer;font-weight:600;">Uvezi raspored za ceo mesec</summary>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:10px;">
+          <input type="hidden" name="action" value="dry65_live_schedule_import">
+          <?php wp_nonce_field('dry65_live_schedule_import'); ?>
+          <p style="margin:0 0 6px;color:#555;">Jedan red = jedan dan. Ko nije naveden, taj dan ne radi. Postojeći izuzeci za iste datume se zamenjuju.</p>
+          <textarea name="import" rows="10" style="width:100%;font-family:monospace;font-size:12px;" placeholder="2026-12-01: Jelena 08-15, Ema 13-20, Kristina 11-18&#10;2026-12-05: Jelena 10-16, Ema 12-18&#10;2027-01-01: zatvoreno"></textarea>
+          <p><button type="submit" class="button button-primary">Uvezi</button></p>
+        </form>
+      </details>
       <p style="font-size:13px;color:#555;">Trenutno po rasporedu radi: <strong><?php echo (int) $now_n; ?></strong> <?php echo $now_n === 1 ? 'osoba' : 'osoba/e'; ?>.</p>
 
       <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
@@ -1112,6 +1129,75 @@ function dry65_live_schedule_page() {
     </div>
     <?php
 }
+
+/* ---- Uvoz rasporeda iz teksta (mesečni raspored odjednom, kao izuzeci po datumu) ----
+   Jedan red = jedan dan:
+     2026-12-01: Jelena 08-15, Ema 13-20, Kristina 11-18
+     05.12.2026: Jelena 10-16, Maja 10:00-16:30
+     2027-01-01: zatvoreno
+   Ko nije naveden, taj dan ne radi. Vraća [ 'Y-m-d' => [Ime => [from,to]] ], i listu grešaka. */
+function dry65_live_schedule_parse_import($text) {
+    $staff = dry65_live_staff_all();
+    $by_lc = [];
+    foreach ($staff as $n) $by_lc[mb_strtolower($n)] = $n;
+    $alias = ['emilija' => 'Ema']; // puno ime -> ime u sistemu
+    $tz = new DateTimeZone('Europe/Belgrade');
+    $hm = function ($v) {
+        $v = trim($v);
+        if (preg_match('/^(\d{1,2})(?::(\d{2}))?$/', $v, $m) && (int) $m[1] <= 23) return sprintf('%02d:%02d', (int) $m[1], (int) ($m[2] ?? 0));
+        return '';
+    };
+    $out = []; $errors = [];
+    foreach (preg_split('/\r\n|\r|\n/', (string) $text) as $no => $line) {
+        $line = trim($line);
+        if ($line === '' || $line[0] === '#') continue;
+        if (!preg_match('/^(\d{4}-\d{2}-\d{2}|\d{1,2}\.\d{1,2}\.\d{4}\.?)\s*[:\-]?\s*(.*)$/u', $line, $m)) { $errors[] = 'Red ' . ($no + 1) . ': nema datuma'; continue; }
+        $raw = rtrim($m[1], '.');
+        $d = strpos($raw, '-') !== false ? DateTime::createFromFormat('!Y-m-d', $raw, $tz) : DateTime::createFromFormat('!j.n.Y', $raw, $tz);
+        $back = $d ? (strpos($raw, '-') !== false ? $d->format('Y-m-d') : $d->format('j.n.Y')) : '';
+        $norm = strpos($raw, '-') !== false ? $raw : implode('.', array_map('intval', explode('.', $raw)));
+        if (!$d || $back !== $norm) { $errors[] = 'Red ' . ($no + 1) . ': neispravan datum'; continue; } // npr. 40.12. bi PHP pretvorio u januar
+        $date = $d->format('Y-m-d');
+        $row = [];
+        foreach ($staff as $n) $row[$n] = ['from' => '', 'to' => ''];
+        $rest = trim($m[2]);
+        if ($rest !== '' && !preg_match('/^(zatvoreno|neradni|ne radi)/iu', $rest)) {
+            foreach (preg_split('/[,;]/', $rest) as $part) {
+                $part = trim($part);
+                if ($part === '') continue;
+                if (!preg_match('/^(\p{L}+)\s+(\d{1,2}(?::\d{2})?)\s*-\s*(\d{1,2}(?::\d{2})?)$/u', $part, $p)) { $errors[] = $date . ': ne razumem „' . $part . '"'; continue; }
+                $lc = mb_strtolower($p[1]);
+                $name = $by_lc[$lc] ?? ($alias[$lc] ?? null);
+                if (!$name || !in_array($name, $staff, true)) { $errors[] = $date . ': nepoznato ime „' . $p[1] . '"'; continue; }
+                $f = $hm($p[2]); $t = $hm($p[3]);
+                if ($f === '' || $t === '' || $f >= $t) { $errors[] = $date . ': neispravno vreme za ' . $name; continue; }
+                $row[$name] = ['from' => $f, 'to' => $t];
+            }
+        }
+        $out[$date] = $row;
+    }
+    ksort($out);
+    return [$out, $errors];
+}
+
+add_action('admin_post_dry65_live_schedule_import', function () {
+    if (!current_user_can('edit_posts')) wp_die('Nemate dozvolu.');
+    check_admin_referer('dry65_live_schedule_import');
+    [$rows, $errors] = dry65_live_schedule_parse_import(wp_unslash($_POST['import'] ?? ''));
+    $today = (new DateTime('now', new DateTimeZone('Europe/Belgrade')))->format('Y-m-d');
+    $exc = get_option('dry65_live_schedule_exc', []);
+    if (!is_array($exc)) $exc = [];
+    $n = 0;
+    foreach ($rows as $date => $row) {
+        if ($date < $today) continue; // prošli dani se ne čuvaju
+        $exc[$date] = $row; $n++;
+    }
+    ksort($exc);
+    update_option('dry65_live_schedule_exc', $exc);
+    set_transient('dry65_live_import_errors_' . get_current_user_id(), array_slice($errors, 0, 30), 300);
+    wp_redirect(add_query_arg(['page' => 'dry65-live-raspored', 'uvezeno' => $n, 'greske' => count($errors)], admin_url('admin.php')));
+    exit;
+});
 
 add_action('admin_post_dry65_live_schedule_save', function() {
     if (!current_user_can(DRY65_LIVE_CAP)) wp_die('Nemate dozvolu.');
