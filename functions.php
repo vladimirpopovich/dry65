@@ -151,6 +151,7 @@ function dry65_google_analytics() {
       gtag('js', new Date());
       gtag('config', 'G-LWNT24N69L');
       gtag('config', 'AW-18483512541');
+      gtag('config', 'G-FLF25W3C2M'); // GA4 koji je Google Ads napravio za Smart kampanju (dec 2026)
       (function(){
         var done=false, ev=['scroll','pointerdown','touchstart','keydown','mousemove'];
         function load(){
