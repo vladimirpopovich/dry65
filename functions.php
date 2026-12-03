@@ -129,7 +129,7 @@ function dry65_hero_preload() {
 }
 add_action('wp_head', 'dry65_hero_preload', 0); // pre fontova: slika je LCP, neka njen zahtev krene prvi
 
-/* ---- Google Analytics 4 + Google Ads (gtag.js) ----
+/* ---- Google Analytics 4 + Google Ads (gtag.js) + Meta Pixel ----
    Async load, samo frontend, skip za logovane admine da ne merimo sebe.
    Jedan gtag.js load, dva config poziva (GA4 + Google Ads conversion tag). */
 function dry65_google_analytics() {
@@ -152,12 +152,19 @@ function dry65_google_analytics() {
       gtag('config', 'G-LWNT24N69L');
       gtag('config', 'AW-18483512541');
       gtag('config', 'G-FLF25W3C2M'); // GA4 koji je Google Ads napravio za Smart kampanju (dec 2026)
+      // Meta Pixel (dataset "dry65 sajt", Ads nalog Dry 65), za retargeting na Instagramu/Facebooku.
+      // Isti obrazac kao gtag: fbq() stub odmah (PageView čeka u redu), fbevents.js tek uz gtag.js.
+      !function(f){if(f.fbq)return;var n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];}(window);
+      fbq('init', '3084824425200689');
+      fbq('track', 'PageView');
       (function(){
         var done=false, ev=['scroll','pointerdown','touchstart','keydown','mousemove'];
         function load(){
           if (done) return; done=true;
           ev.forEach(function(e){ removeEventListener(e, load, {passive:true}); });
           var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-LWNT24N69L';document.head.appendChild(s);
+          var m=document.createElement('script');m.async=true;m.src='https://connect.facebook.net/en_US/fbevents.js';document.head.appendChild(m);
         }
         ev.forEach(function(e){ addEventListener(e, load, {passive:true, once:true}); });
         function later(){ setTimeout(load, 3500); }
