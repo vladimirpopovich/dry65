@@ -32,7 +32,7 @@ $ratios  = ['3/4','1/1','4/5','4/5','3/4','4/5','1/1','3/4','4/5'];
           <p><?php echo t('Svetlo je toplo i prirodno kad god je to moguće, a drvo, lan i zemljane nijanse daju prostoru mirniji i prijatniji osećaj, bez klasičnog, hladnog salonskog utiska.'); ?></p>
           <p><?php echo sprintf(
             t('Nalazimo se u stambenom kompleksu West 65 na Novom Beogradu, na spoljnoj ivici kompleksa, u lokalu u lameli Ž. Lokaciju je najlakše pronaći preko %s, gde nas možeš precizno locirati i dobiti uputstva za dolazak.'),
-            '<a href="' . esc_url($biz['maps_url']) . '" target="_blank" rel="noopener" style="color:var(--clay);text-decoration:underline;text-underline-offset:3px;">' . t('Google Maps-a') . '</a>'
+            '<a href="' . esc_url($biz['maps_url']) . '" target="_blank" rel="noopener" style="color:var(--oxblood);text-decoration:underline;text-underline-offset:3px;">' . t('Google Maps-a') . '</a>'
           ); ?></p>
           <p><?php echo t('Pošto radimo bez zakazivanja, u salonu je uvek živahno i nešto se dešava, ali smo prostor uredili tako da svaka klijentkinja može da se opusti i uživa u svom vremenu dok traje feniranje. Ambijent redovno osvežavamo, a najnovije fotografije i dešavanja iz salona možeš pratiti na Instagramu.'); ?></p>
         </div>

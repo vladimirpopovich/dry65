@@ -19,26 +19,26 @@
     <?php if (have_posts()): ?>
     <div class="grid cols-3">
       <?php while (have_posts()): the_post(); ?>
-      <article class="reveal card hover" style="display:flex;flex-direction:column;">
+      <article class="reveal card hover post-card" style="display:flex;flex-direction:column;">
         <?php if (has_post_thumbnail()): ?>
-        <div style="aspect-ratio:16/9;overflow:hidden;">
+        <div style="aspect-ratio:4/3;overflow:hidden;">
           <?php the_post_thumbnail('large', ['style' => 'width:100%;height:100%;object-fit:cover;display:block;']); ?>
         </div>
         <?php else: ?>
-        <div class="ph" style="aspect-ratio:16/9;border-radius:0;">
+        <div class="ph" style="aspect-ratio:4/3;border-radius:0;">
           <span class="ph-tag"><?php the_title(); ?></span>
         </div>
         <?php endif; ?>
         <div style="padding:26px 26px 30px;flex:1;display:flex;flex-direction:column;">
           <div class="row" style="gap:12px;margin-bottom:14px;">
             <span class="chip"><?php echo get_the_category_list(', ') ?: 'Saveti'; ?></span>
-            <span class="mono" style="font-size:12px;color:var(--muted);"><?php echo get_the_date(); ?></span>
+            <span class="mono" style="font-size:12px;color:var(--muted);"><?php echo get_the_date('j.n.Y.'); ?></span>
           </div>
           <h2 class="display" style="font-size:28px;margin-top:0;flex:1;">
-            <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
+            <a class="card-link" href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
           </h2>
           <div style="margin-top:20px;">
-            <a href="<?php the_permalink(); ?>" class="textlink">Pročitaj više</a>
+            <span class="textlink" aria-hidden="true">Pročitaj više</span>
           </div>
         </div>
       </article>

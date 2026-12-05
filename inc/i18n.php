@@ -129,7 +129,7 @@ function dry65_prefix_en_url($url) {
     if ($rest === '/en' || strpos($rest, '/en/') === 0) return $url; // vec ima
 
     // SR-only strane (nemaju EN verziju) - ne prefiksiraj, /en/... bi 301-ovao nazad
-    if (preg_match('#^/(karijera|politika-privatnosti|uslovi-koriscenja|za-firme)(/|$)#', $rest)) return $url;
+    if (preg_match('#^/(karijera|politika-privatnosti|uslovi-koriscenja|za-firme|blog|poklon-vaucer)(/|$)#', $rest)) return $url;
 
     // ne diraj staticke fajlove (favicon.ico, sitemap.xml, robots.txt, *.png...)
     $rpath = parse_url($rest, PHP_URL_PATH) ?: '';
@@ -301,6 +301,8 @@ function dry65_has_en_version() {
     if (preg_match('#^/karijera(/|$)#', $p)) return false;
     if (preg_match('#^/politika-privatnosti(/|$)#', $p)) return false;
     if (preg_match('#^/za-firme(/|$)#', $p)) return false; // B2B ponuda samo na srpskom
+    if (preg_match('#^/(blog|poklon-vaucer)(/|$)#', $p)) return false; // samo SR
+    if (did_action('wp') && is_singular('post')) return false; // tekstovi bloga samo SR
     return true;
 }
 

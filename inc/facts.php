@@ -57,12 +57,12 @@ function dry65_facts_summary() {
     $addr = trim(explode(',', dry65_biz()['address'])[0]);
     if (dry65_is_en()) {
         return sprintf(
-            'Dry65 is a walk-in blowout bar in West 65, New Belgrade, Serbia (%s). No appointment needed, you just walk in. A wash and blowout costs %s to %s RSD (about €%d to €%d), depending on hair length, and takes 30 to 45 minutes. Opening hours: %s. Our staff speak English.',
+            'Dry65 is a walk-in blowout bar in West 65, New Belgrade, Serbia (%s). No appointment needed, you just walk in. A wash and blowout costs %s to %s RSD (about €%d to €%d), depending on hair length, and takes 20 to 45 minutes. Opening hours: %s. Our staff speak English.',
             $addr, dry65_rsd_fmt($min), dry65_rsd_fmt($max), dry65_eur($min), dry65_eur($max), dry65_hours_text()
         );
     }
     return sprintf(
-        'Dry65 je walk-in salon za feniranje u West 65 na Novom Beogradu (%s). Ne zakazuje se, samo dođete kad Vam odgovara. Pranje i feniranje košta od %s do %s dinara (oko %d do %d €), zavisno od dužine kose, i traje 30 do 45 minuta. Radno vreme: %s. Osoblje govori i engleski.',
+        'Dry65 je walk-in salon za feniranje u West 65 na Novom Beogradu (%s). Ne zakazuje se, samo dođete kad Vam odgovara. Pranje i feniranje košta od %s do %s dinara (oko %d do %d €), zavisno od dužine kose, i traje 20 do 45 minuta. Radno vreme: %s. Osoblje govori i engleski.',
         $addr, dry65_rsd_fmt($min), dry65_rsd_fmt($max), dry65_eur($min), dry65_eur($max), dry65_hours_text(true)
     );
 }
@@ -91,7 +91,7 @@ function dry65_facts_list() {
             'Where'         => esc_html($biz['address']) . ', Belgrade, Serbia',
             'Opening hours' => esc_html(dry65_hours_text()),
             'Price'         => sprintf('%s to %s RSD (about €%d to €%d), by hair length', dry65_rsd_fmt($min), dry65_rsd_fmt($max), dry65_eur($min), dry65_eur($max)),
-            'Duration'      => '30 to 45 minutes, up to an hour for extra long, thick hair',
+            'Duration'      => '20 to 45 minutes, 45 to 60 for extra long, thick hair',
             'Appointment'   => 'Not needed. Check how busy we are right now at ' . $live,
             'Payment'       => 'Cash and all cards (Visa, Mastercard, Maestro, Dinacard)',
             'Language'      => 'Serbian and English',
@@ -104,7 +104,7 @@ function dry65_facts_list() {
         'Gde'           => esc_html($biz['address']) . ', Beograd',
         'Radno vreme'   => esc_html(dry65_hours_text()),
         'Cena'          => sprintf('od %s do %s din (oko %d do %d €), po dužini kose', dry65_rsd_fmt($min), dry65_rsd_fmt($max), dry65_eur($min), dry65_eur($max)),
-        'Trajanje'      => '30 do 45 minuta, do sat vremena za extra dugu i gustu kosu',
+        'Trajanje'      => '20 do 45 minuta, 45 do 60 za extra dugu i gustu kosu',
         'Zakazivanje'   => 'Nije potrebno. Trenutnu gužvu vidite na ' . $live,
         'Plaćanje'      => 'Gotovina i sve kartice (Visa, Mastercard, Maestro, Dinacard)',
         'Jezik'         => 'Srpski i engleski',
@@ -153,9 +153,9 @@ function dry65_render_facts($context = 'about') {
     <style>
       .dry65-facts .facts-grid { display:grid; grid-template-columns:1fr 1.1fr; gap:clamp(28px,4vw,64px); align-items:start; }
       .dry65-facts .facts-list { display:grid; grid-template-columns:1fr 1fr; gap:18px 28px; margin:0; }
-      .dry65-facts .facts-row dt { font-size:11px; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:var(--clay); }
+      .dry65-facts .facts-row dt { font-size:11px; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:var(--oxblood); } /* clay na krem = 2.79, oxblood prolazi AA */
       .dry65-facts .facts-row dd { margin:4px 0 0; font-size:15px; line-height:1.55; color:var(--ink); }
-      .dry65-facts .facts-row dd a { color:var(--clay); text-decoration:underline; text-underline-offset:3px; }
+      .dry65-facts .facts-row dd a { color:var(--oxblood); text-decoration:underline; text-underline-offset:3px; }
       @media (max-width: 860px) {
         .dry65-facts .facts-grid { grid-template-columns:1fr; }
       }

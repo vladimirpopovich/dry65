@@ -77,7 +77,7 @@ $steps = [
   }
   .b2b-offer.is-featured { box-shadow: 0 2px 6px rgba(17,28,29,0.05), 0 30px 56px -28px rgba(17,28,29,0.42); }
   .b2b-offer .chip { position: absolute; top: -15px; left: clamp(24px, 2.6vw, 36px); box-shadow: 0 8px 18px -8px rgba(17,28,29,0.55); }
-  .b2b-kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: var(--clay); }
+  .b2b-kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: var(--oxblood); }
   .b2b-offer h2 { font-size: clamp(26px, 2.6vw, 34px); line-height: 1.08; margin-top: 10px; font-weight: 400; }
   .b2b-offer .b2b-lead { margin-top: 14px; font-size: 15.5px; line-height: 1.55; color: var(--ink-soft); }
   .b2b-points { list-style: none; margin: 20px 0 0; padding: 18px 0 0; border-top: 1px solid var(--sage-line); display: grid; gap: 10px; }

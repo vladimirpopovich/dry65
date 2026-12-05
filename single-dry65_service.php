@@ -58,11 +58,11 @@ $parent = (int) get_post_field('post_parent', $id);
     <div class="svc-hero<?php echo $is_hub ? ' svc-hero-solo' : ''; ?>">
       <div>
         <p class="mono" style="margin:0 0 10px;font-size:13px;color:var(--muted);">
-          <a href="<?php echo esc_url($usluge_url); ?>" style="color:var(--clay);text-decoration:none;"><?php echo t('Usluge'); ?></a>
-          <?php if ($parent): ?> &nbsp;/&nbsp; <a href="<?php echo esc_url(get_permalink($parent)); ?>" style="color:var(--clay);text-decoration:none;"><?php echo esc_html(dry65_svc_title($parent)); ?></a><?php endif; ?>
+          <a href="<?php echo esc_url($usluge_url); ?>" style="color:var(--oxblood);text-decoration:underline;text-underline-offset:3px;"><?php echo t('Usluge'); ?></a>
+          <?php if ($parent): ?> &nbsp;/&nbsp; <a href="<?php echo esc_url(get_permalink($parent)); ?>" style="color:var(--oxblood);text-decoration:underline;text-underline-offset:3px;"><?php echo esc_html(dry65_svc_title($parent)); ?></a><?php endif; ?>
           &nbsp;/&nbsp; <?php echo esc_html($title); ?>
         </p>
-        <?php if ($kicker): ?><span class="mono" style="color:var(--clay);"><?php echo esc_html($kicker); ?></span><?php endif; ?>
+        <?php if ($kicker): ?><span class="mono" style="color:var(--oxblood);"><?php echo esc_html($kicker); ?></span><?php endif; ?>
         <h1 class="display caps" style="font-size:clamp(30px,4.6vw,56px);margin-top:8px;max-width:20ch;line-height:1.02;letter-spacing:0.01em;">
           <?php echo esc_html($title); ?>
         </h1>
@@ -388,7 +388,7 @@ if ($siblings): ?>
       <li><a class="svc-hub-link" href="<?php echo esc_url(get_permalink($s->ID)); ?>"> <?php echo esc_html(dry65_svc_title($s->ID)); ?></a></li>
       <?php endforeach; ?>
     </ul>
-    <a href="<?php echo esc_url(get_permalink($parent)); ?>" style="display:inline-flex;align-items:center;gap:8px;margin-top:20px;color:var(--clay);font-weight:600;text-decoration:none;"><?php echo t('Sve o:'); ?> <?php echo esc_html(dry65_svc_title($parent)); ?></a>
+    <a href="<?php echo esc_url(get_permalink($parent)); ?>" style="display:inline-flex;align-items:center;gap:8px;margin-top:20px;color:var(--oxblood);font-weight:600;text-decoration:none;"><?php echo t('Sve o:'); ?> <?php echo esc_html(dry65_svc_title($parent)); ?></a>
   </div>
 </section>
 <?php endif; ?>

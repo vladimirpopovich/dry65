@@ -112,7 +112,7 @@ $positions = [
         <!-- Header pozicije -->
         <div>
           <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-            <span class="mono" style="color:var(--clay);font-size:14px;"><?php echo esc_html($p['kicker']); ?></span>
+            <span class="mono" style="color:var(--oxblood);font-size:14px;"><?php echo esc_html($p['kicker']); ?></span>
             <?php if ($is_soon): ?>
             <span class="soon-badge" style="display:inline-flex;align-items:center;gap:6px;background:var(--cream);color:var(--ink);box-shadow:var(--shadow-sm);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;">
               <span style="width:6px;height:6px;background:var(--clay);border-radius:50%;"></span>
@@ -165,7 +165,7 @@ $positions = [
         <div style="margin-top:12px;padding-top:24px;border-top:1px solid var(--sage-line);">
           <?php if ($is_soon): ?>
           <p style="margin:0;color:var(--muted);font-size:15px;line-height:1.6;">
-            Konkurs za ovu poziciju otvaramo <strong style="color:var(--ink);">uskoro</strong>. Prati nas na <a href="<?php echo esc_url($biz['instagram_url']); ?>" target="_blank" rel="noopener" style="color:var(--clay);text-decoration:underline;text-underline-offset:3px;">Instagramu</a> ili pošalji CV unapred na <a href="mailto:<?php echo esc_attr($biz['email']); ?>?subject=Prijava%20unapred:%20<?php echo rawurlencode($p['title']); ?>" style="color:var(--clay);text-decoration:underline;text-underline-offset:3px;"><?php echo esc_html($biz['email']); ?></a>.
+            Konkurs za ovu poziciju otvaramo <strong style="color:var(--ink);">uskoro</strong>. Prati nas na <a href="<?php echo esc_url($biz['instagram_url']); ?>" target="_blank" rel="noopener" style="color:var(--oxblood);text-decoration:underline;text-underline-offset:3px;">Instagramu</a> ili pošalji CV unapred na <a href="mailto:<?php echo esc_attr($biz['email']); ?>?subject=Prijava%20unapred:%20<?php echo rawurlencode($p['title']); ?>" style="color:var(--oxblood);text-decoration:underline;text-underline-offset:3px;"><?php echo esc_html($biz['email']); ?></a>.
           </p>
           <?php else: ?>
           <a href="mailto:<?php echo esc_attr($biz['email']); ?>?subject=Prijava%20za%20poziciju:%20<?php echo rawurlencode($p['title']); ?>&body=Zdravo,%20zainteresovan%20sam%20za%20poziciju%20<?php echo rawurlencode($p['title']); ?>%20u%20Dry65.%20U%20nastavku%20su%20moji%20podaci..." class="btn btn-dark">

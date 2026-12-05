@@ -30,7 +30,7 @@ $faq_groups = [
         'items' => [
             [
                 'q' => 'Koliko traje jedno feniranje?',
-                'a' => 'Standardno feniranje traje 30 do 45 minuta, u zavisnosti od dužine i gustine kose. Extra duga i gusta kosa može trajati do sat vremena.',
+                'a' => 'Standardno feniranje traje 20 do 45 minuta, u zavisnosti od dužine i gustine kose. Za extra dugu i gustu kosu potrebno je 45 do 60 minuta.',
             ],
             [
                 'q' => 'Koje tehnike feniranja radite?',
@@ -123,7 +123,7 @@ $faq_groups = [
     </h1>
     <p class="lead" style="margin-top:26px;max-width:680px;">
 <?php echo sprintf(
-        t('Odgovori na najčešća pitanja klijentkinja o feniranju, cenama, radnom vremenu i lokaciji. Ako Vaše pitanje nije ovde, pišite nam na <a href="mailto:%1$s" style="color:var(--clay);text-decoration:underline;text-underline-offset:3px;">%1$s</a> ili pozovite %2$s.'),
+        t('Odgovori na najčešća pitanja klijentkinja o feniranju, cenama, radnom vremenu i lokaciji. Ako Vaše pitanje nije ovde, pišite nam na <a href="mailto:%1$s" style="color:var(--oxblood);text-decoration:underline;text-underline-offset:3px;">%1$s</a> ili pozovite %2$s.'),
         esc_attr($biz['email']),
         esc_html($biz['phone_display'])
       ); ?>

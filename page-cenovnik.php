@@ -126,7 +126,7 @@ echo '<script type="application/ld+json">' . wp_json_encode($catalog, JSON_UNESC
       <div class="ptable-mobile">
         <?php foreach ($pricing['styling']['rows'] as $r): ?>
         <div class="pmob-group">
-          <h4 class="pmob-title"><?php echo esc_html(t($r['name'])); ?></h4>
+          <h3 class="pmob-title"><?php echo esc_html(t($r['name'])); ?></h3>
           <?php if (!empty($r['note'])): ?>
           <p class="pmob-note"><?php echo esc_html(t($r['note'])); ?></p>
           <?php endif; ?>
@@ -198,7 +198,7 @@ echo '<script type="application/ld+json">' . wp_json_encode($catalog, JSON_UNESC
       <div class="ptable-mobile">
         <?php foreach ($pricing['density']['rows'] as $r): ?>
         <div class="pmob-group">
-          <h4 class="pmob-title"><?php echo esc_html(t($r['name'])); ?></h4>
+          <h3 class="pmob-title"><?php echo esc_html(t($r['name'])); ?></h3>
           <ul class="pmob-list">
             <?php foreach ($pricing['density']['cols'] as $i => $col): ?>
             <li>

@@ -113,7 +113,7 @@ function dry65_seo_map() {
     return [
         'home' => [
             // Fokus: "feniranje bez zakazivanja" + "Novi Beograd"
-            'title' => 'Feniranje bez zakazivanja - Novi Beograd | Dry65 West65',
+            'title' => 'Feniranje bez zakazivanja, frizerski salon Novi Beograd | Dry65',
             'desc'  => 'Frizerski salon specijalizovan za feniranje, na Novom Beogradu u West65. Walk-in blowout hair bar - samo dođeš, bez termina. Cene od 1.400 din.',
         ],
         'o-nama' => [
@@ -155,6 +155,11 @@ function dry65_seo_map() {
             // Fokus: "feniranje za firme" + "benefit za zaposlene" + korporativni poklon vaučeri (B2B, samo SR)
             'title' => 'Feniranje za firme i benefit za zaposlene | Dry65 Novi Beograd',
             'desc'  => 'Feniranje kao benefit za zaposlene: mesečni paket od 1.850 din, sufinansiranje ili digitalni poklon vaučeri. Dry65 salon blizu Airport City, Novi Beograd.',
+        ],
+        'poklon-vaucer' => [
+            // Fokus: "poklon vaucer" + "vaucer za feniranje"
+            'title' => 'Poklon vaučer za feniranje | Dry65 Novi Beograd',
+            'desc'  => 'Poklon vaučer za feniranje na iznos po vašem izboru. Za Novu godinu, 8. mart ili rođendan. Dry65, West65 Novi Beograd, bez zakazivanja.',
         ],
         'faq' => [
             // Fokus: "cesta pitanja + featured snippets + AI SEO"
@@ -327,6 +332,13 @@ function dry65_ensure_og_image() {
             $img_h   = $img_src[2];
             $img_alt = get_post_meta($img_id, '_wp_attachment_image_alt', true) ?: $default_alt;
         }
+    }
+
+    if (is_page('poklon-vaucer')) {
+        $img_url = home_url('/wp-content/themes/dry65/assets/poklon-vaucer.webp');
+        $img_w   = 800;
+        $img_h   = 800;
+        $img_alt = 'Dry65 poklon vaučer za feniranje u koverti';
     }
 
     if (!isset($img_url)) {

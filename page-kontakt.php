@@ -29,12 +29,12 @@ $rows = [
         <div class="readmore-inner stack" style="gap:14px;">
           <p><?php echo sprintf(
             t('Pošto se salon nalazi na spoljnom delu kompleksa, a ne unutar samog West 65 mall-a, najlakše je da lokaciju i tačnu poziciju salona pronađeš preko %s. Tamo možeš dobiti i najpreciznija uputstva za dolazak.'),
-            '<a href="' . esc_url($biz['maps_url']) . '" target="_blank" rel="noopener" style="color:var(--clay);text-decoration:underline;text-underline-offset:3px;">' . t('Google Maps-a') . '</a>'
+            '<a href="' . esc_url($biz['maps_url']) . '" target="_blank" rel="noopener" style="color:var(--oxblood);text-decoration:underline;text-underline-offset:3px;">' . t('Google Maps-a') . '</a>'
           ); ?></p>
           <p><?php echo sprintf(
             t('Radimo isključivo bez zakazivanja, pa ako imaš pitanje pre dolaska, možeš nas kontaktirati telefonom, mejlom ili putem Instagram poruke. Za informaciju o trenutnoj gužvi možeš pogledati našu stranicu %1$s pre nego što kreneš. Za pitanja o poslu i otvorenim pozicijama pogledaj stranicu %2$s.'),
-            '<a href="' . esc_url(home_url('/live/')) . '" style="color:var(--clay);text-decoration:underline;text-underline-offset:3px;">' . t('uživo') . '</a>',
-            '<a href="' . esc_url(get_permalink(get_page_by_path('karijera'))) . '" style="color:var(--clay);text-decoration:underline;text-underline-offset:3px;">' . t('Karijera') . '</a>'
+            '<a href="' . esc_url(home_url('/live/')) . '" style="color:var(--oxblood);text-decoration:underline;text-underline-offset:3px;">' . t('uživo') . '</a>',
+            '<a href="' . esc_url(get_permalink(get_page_by_path('karijera'))) . '" style="color:var(--oxblood);text-decoration:underline;text-underline-offset:3px;">' . t('Karijera') . '</a>'
           ); ?></p>
         </div>
       </div>
@@ -55,7 +55,7 @@ $rows = [
           <?php if ($r['ext']): ?>target="_blank" rel="noopener"<?php endif; ?>
           class="row contact-row"
           style="justify-content:space-between;padding:22px 26px;<?php echo $i < count($rows) - 1 ? 'border-bottom:1px solid var(--sage-line);' : ''; ?>transition:background .2s;">
-          <span class="mono" style="font-size:12px;color:var(--clay);text-transform:uppercase;letter-spacing:0.08em;"><?php echo esc_html(t($r["k"])); ?></span>
+          <span class="mono" style="font-size:12px;color:var(--oxblood);text-transform:uppercase;letter-spacing:0.08em;"><?php echo esc_html(t($r["k"])); ?></span>
           <span style="font-weight:500;font-size:17px;text-align:right;"><?php echo esc_html($r['v']); ?></span>
         </a>
         <?php endforeach; ?>
@@ -87,7 +87,7 @@ $rows = [
         </a>
       </div>
       <div style="margin-top:24px;padding:26px;background:var(--cream);border-radius:var(--radius-lg);">
-        <h3 class="display" style="font-size:26px;"><?php echo t('Dolaziš kolima?'); ?></h3>
+        <h2 class="display" style="font-size:26px;"><?php echo t('Dolaziš kolima?'); ?></h2>
         <p class="muted" style="margin-top:10px;font-size:16px;">
           <?php echo t('U kompleksu West 65 prvi sat parkiranja je besplatan. Iskoristi ga pre dolaska kod nas.'); ?>
         </p>

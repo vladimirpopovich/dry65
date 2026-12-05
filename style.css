@@ -24,7 +24,7 @@ Text Domain: dry65
   --clay-soft: #D98E7F;
   --bg: var(--paper);
   --fg: var(--ink);
-  --muted: #6E6A60;
+  --muted: #5E5A51; /* tamnije: #6E6A60 na krem pozadini je 4.18, ispod AA */
   --font-display: "Cormorant Garamond", "Cormorant Garamond Fallback", Georgia, "Times New Roman", serif;
   --font-script: "Cormorant Garamond", "Cormorant Garamond Fallback", Georgia, "Times New Roman", serif;
   --font-logo: system-ui, sans-serif;
@@ -97,7 +97,7 @@ h1, h2, h3 { margin: 0; font-weight: 500; }
 .caps { text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
 .eyebrow {
   font-family: var(--font-sans); font-size: 12.5px; font-weight: 600; letter-spacing: 0.22em;
-  text-transform: uppercase; color: var(--clay); display: inline-flex; align-items: center; gap: 10px;
+  text-transform: uppercase; color: var(--oxblood); display: inline-flex; align-items: center; gap: 10px;
 }
 .eyebrow::before { content: ""; width: 26px; height: 1px; background: var(--clay); display: inline-block; }
 .eyebrow.no-rule::before { display: none; }
@@ -267,7 +267,7 @@ a:hover > .pkg-img { box-shadow: 0 36px 60px -28px rgba(0,0,0,0.6); }
 .ptable tbody tr { border-bottom: 1px solid var(--sage-line); }
 .ptable tbody tr:last-child { border-bottom: 0; }
 .ptable .svc-name { font-weight: 500; font-size: 18px; }
-.ptable .svc-note { display: block; font-size: 12.5px; color: var(--clay); font-weight: 600; margin-top: 2px; letter-spacing: 0.01em; }
+.ptable .svc-note { display: block; font-size: 12.5px; color: var(--oxblood); font-weight: 600; margin-top: 2px; letter-spacing: 0.01em; }
 .ptable .price { font-family: var(--font-display); font-size: 26px; color: var(--ink); line-height: 1; white-space: nowrap; }
 .ptable .pcol.sel, .ptable .pcell.sel { background: var(--cream); }
 .ptable .pcol.sel { color: var(--oxblood); }
@@ -417,7 +417,7 @@ a:hover > .pkg-img { box-shadow: 0 36px 60px -28px rgba(0,0,0,0.6); }
   width: 28px; height: 28px;
   border-radius: 50%;
   background: var(--cream);
-  color: var(--clay);
+  color: var(--oxblood);
   font-size: 14px;
   transition: transform .2s, background .2s;
 }
@@ -476,7 +476,7 @@ a:hover > .pkg-img { box-shadow: 0 36px 60px -28px rgba(0,0,0,0.6); }
   font-size: 12px; font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--clay);
+  color: var(--oxblood);
 }
 .lp-title { font-size: clamp(26px, 4vw, 36px); margin: 8px 0 4px; line-height: 1.1; }
 .lp-sub { font-size: 14px; margin: 0; }
@@ -1092,7 +1092,55 @@ body.offer-modal-open { overflow: hidden; }
   font-family: var(--font-sans);
   font-weight: 600;
   font-size: 15px;
-  color: var(--clay);
+  color: var(--oxblood); /* clay na svetloj pozadini ne prolazi kontrast */
   cursor: pointer;
 }
-.readmore-trigger:hover { color: var(--oxblood); }
+.readmore-trigger:hover { color: var(--ink); }
+
+/* ---- Telo blog teksta ---- */
+.post-body { font-size: 18px; line-height: 1.7; }
+.post-body > * + * { margin-top: 18px; }
+.post-body h2, .post-body h3 { line-height: 1.25; margin-top: 40px; }
+.post-body h2 { font-size: clamp(24px, 2.6vw, 30px); }
+.post-body h3 { font-size: 21px; }
+.post-body ul, .post-body ol { padding-left: 22px; }
+.post-body ul { list-style: disc; }
+.post-body ol { list-style: decimal; }
+.post-body li + li { margin-top: 8px; }
+.post-body a:not(.btn) { text-decoration: underline; }
+.post-body img { max-width: 100%; height: auto; border-radius: var(--radius-lg); }
+.post-body table { width: 100%; border-collapse: collapse; }
+.post-body th, .post-body td, .post-body .wp-block-table thead { border: 0; text-align: left; padding: 12px 0; border-bottom: 1px solid var(--sage-line); }
+.post-body th:last-child, .post-body td:last-child { text-align: right; }
+
+/* Cela blog kartica je klikabilna; link kategorije ostaje zaseban. */
+.post-card { position: relative; }
+.post-card .card-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.post-card .chip a { position: relative; z-index: 2; }
+.post-card:hover .textlink { color: var(--clay); }
+.shorts-row { display: flex; gap: 14px; margin-top: 16px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.shorts .short { position: relative; flex: 0 0 calc((100% - 28px) / 3); aspect-ratio: 2 / 3; border: 0; border-radius: var(--radius-lg); overflow: hidden; scroll-snap-align: start; }
+.shorts .short img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 0; }
+.shorts a.short::after { content: "▶"; position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(17,28,29,0.6); color: #fff; display: flex; align-items: center; justify-content: center; padding-left: 4px; box-sizing: border-box; }
+@media (max-width: 600px) { .shorts .short { flex-basis: 66%; } }
+.post-review { margin: 40px 0; padding: clamp(22px, 3vw, 32px); }
+.post-review-stars { color: var(--clay); letter-spacing: 2px; }
+.post-review blockquote { margin: 12px 0 0; border: 0; padding: 0; }
+.post-review figcaption { margin-top: 14px; font-size: 14px; color: var(--muted); }
+/* ---- Video modal (desktop: centriran, telefon: donji list) ---- */
+.video-modal { padding: 12px; border: 0; border-radius: var(--radius-lg); background: #111c1d; width: fit-content; max-width: 100vw; max-height: 100dvh; overflow: hidden; }
+.video-modal::backdrop { background: rgba(17,28,29,0.72); }
+.video-modal[open] { animation: video-in .25s var(--ease); }
+.video-frame { height: min(78vh, 720px); width: calc(min(78vh, 720px) * 9 / 16); max-width: calc(100vw - 48px); }
+.video-frame iframe { width: 100%; height: 100%; border: 0; border-radius: 12px; display: block; }
+.video-close { display: block; margin: 0 0 8px auto; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,0.14); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
+.video-close:hover { background: rgba(255,255,255,0.28); }
+@keyframes video-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (max-width: 600px) {
+  .video-modal { margin: auto 0 0; width: 100%; box-sizing: border-box; border-radius: 22px 22px 0 0; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .video-frame { height: 78dvh; width: 100%; max-width: 100%; }
+  .video-modal[open] { animation-name: sheet-in; }
+}
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .video-modal[open] { animation: none; } }
+.post-body .google-card li + li { margin-top: 0; }

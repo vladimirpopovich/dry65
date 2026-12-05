@@ -23,7 +23,7 @@ $tpl  = get_template_directory_uri();
           <p><?php echo t('Stilizovanje peglom i figarom takođe je deo naših usluga. Ako želiš da tvoja frizura bude još upečatljivija, stilizovanje toplim uređajima daje kosi izražajniji karakter, dodatnu definiciju i dugotrajniji efekat. Odlično je rešenje za proslave, posebne prilike i važne datume, ali i kada jednostavno želiš da izgledaš posebno tog dana. Stilizovanje može doprineti da frizura duže zadrži svoj oblik, čak i kod kose koja je tanja ili zahtevnija za oblikovanje.'); ?></p>
           <p><?php echo sprintf(
             t('Sve aktuelne cene i trajanje tretmana možeš pogledati na stranici %s. Ako nisi sigurna šta bi najbolje odgovaralo tvojoj kosi, slobodno pitaj naš tim u salonu, pomoći ćemo ti da izabereš ono što ti najviše odgovara. Za feniranje nije potrebno zakazivanje.'),
-            '<a href="' . esc_url(get_permalink(get_page_by_path('cenovnik'))) . '" style="color:var(--clay);text-decoration:underline;text-underline-offset:3px;">' . t('Cenovnik') . '</a>'
+            '<a href="' . esc_url(get_permalink(get_page_by_path('cenovnik'))) . '" style="color:var(--oxblood);text-decoration:underline;text-underline-offset:3px;">' . t('Cenovnik') . '</a>'
           ); ?></p>
         </div>
       </div>
@@ -80,7 +80,7 @@ $no_link_cats = function_exists('dry65_unready_service_slugs') ? dry65_unready_s
         <?php endforeach; ?>
       </ul>
       <?php elseif (!$no_link): ?>
-      <a href="<?php echo esc_url($cat['url']); ?>" class="usl-link" style="display:inline-flex;border:0;margin-top:18px;font-weight:600;color:var(--clay);"> <?php echo t('Saznaj više'); ?></a>
+      <a href="<?php echo esc_url($cat['url']); ?>" class="usl-link" style="display:inline-flex;border:0;margin-top:18px;font-weight:600;color:var(--oxblood);"> <?php echo t('Saznaj više'); ?></a>
       <?php endif; ?>
     </div>
   </div>
@@ -95,10 +95,10 @@ $no_link_cats = function_exists('dry65_unready_service_slugs') ? dry65_unready_s
         <?php echo dry65_picture('assets/salon/s03.webp', 'Dry65 salon, Schwarzkopf Professional proizvodi', ['loading' => 'lazy', 'style' => 'width:100%;height:100%;object-fit:cover;display:block;']); ?>
       </div>
       <div>
-        <span class="mono" style="color:var(--clay);"><?php echo t('Kvalitet u koji verujemo'); ?></span>
+        <span class="mono" style="color:var(--oxblood);"><?php echo t('Kvalitet u koji verujemo'); ?></span>
         <h2 class="display" style="font-size:clamp(24px,3.4vw,40px);margin-top:10px;line-height:1.05;">Schwarzkopf Professional</h2>
         <p class="lead" style="margin-top:18px;max-width:520px;">
-          <?php echo tk('usluge.schwarzkopf', 'Koristimo isključivo <a href="https://www.schwarzkopf-professional.com/" target="_blank" rel="noopener" style="color:var(--clay);text-decoration:underline;text-underline-offset:3px;">Schwarzkopf Professional</a> proizvode, vodeću svetsku marku za profesionalne salone. Od pranja i nege do stilizovanja, svaki proizvod biramo da kosa ostane zdrava, mekana i puna sjaja.'); ?>
+          <?php echo tk('usluge.schwarzkopf', 'Koristimo isključivo <a href="https://www.schwarzkopf-professional.com/" target="_blank" rel="noopener" style="color:var(--oxblood);text-decoration:underline;text-underline-offset:3px;">Schwarzkopf Professional</a> proizvode, vodeću svetsku marku za profesionalne salone. Od pranja i nege do stilizovanja, svaki proizvod biramo da kosa ostane zdrava, mekana i puna sjaja.'); ?>
         </p>
       </div>
     </div>

@@ -54,9 +54,9 @@ add_action('template_redirect', function () {
     ?>
     <style>
       .menu-hub { max-width:620px; margin:0 auto; }
-      .menu-hub .eyebrow { color:var(--clay); }
+      .menu-hub .eyebrow { color:var(--oxblood); }
       .menu-h { font-family:var(--font-display); font-weight:300; font-size:clamp(19px,2.6vw,24px); line-height:1.05; letter-spacing:0.01em; margin:0 0 10px; }
-      .menu-more { display:inline-flex; align-items:center; gap:6px; margin-top:14px; color:var(--clay); font-weight:600; font-size:15px; }
+      .menu-more { display:inline-flex; align-items:center; gap:6px; margin-top:14px; color:var(--oxblood); font-weight:600; font-size:15px; }
       .menu-note { font-size:13.5px; color:var(--muted); margin:14px 0 0; line-height:1.5; }
       .menu-more-btn { background:#fff; box-shadow:var(--shadow-sm); border-radius:999px; padding:10px 18px; transition:background .2s, color .2s; }
       .menu-card:hover .menu-more-btn { background:var(--clay); color:#fff; }

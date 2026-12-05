@@ -48,7 +48,7 @@ $lengths_json = json_encode(array_map(fn($l) => [
 
       <!-- 2) Length selector -->
       <div class="center" style="margin:clamp(36px,4.5vw,56px) auto clamp(24px,3vw,36px);">
-        <div class="mono" style="color:var(--clay);margin-bottom:14px;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;"><?php echo t('Izaberi dužinu kose'); ?></div>
+        <div class="mono" style="color:var(--oxblood);margin-bottom:14px;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;"><?php echo t('Izaberi dužinu kose'); ?></div>
         <div class="length-tabs pkg-tabs-d" data-lengths="<?php echo esc_attr($lengths_json); ?>">
           <?php foreach ($lengths as $l): ?>
           <button class="length-tab<?php echo $l['id'] === 'kratka' ? ' sel' : ''; ?>" data-id="<?php echo esc_attr($l['id']); ?>">
@@ -89,7 +89,7 @@ $lengths_json = json_encode(array_map(fn($l) => [
     <div class="pkg-mobile" id="pkg-mobile">
       <!-- Sticky length selector -->
       <div class="pkg-mobile-sticky">
-        <div class="mono" style="color:var(--clay);margin-bottom:10px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;text-align:center;"><?php echo t('Izaberi dužinu kose'); ?></div>
+        <div class="mono" style="color:var(--oxblood);margin-bottom:10px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;text-align:center;"><?php echo t('Izaberi dužinu kose'); ?></div>
         <div class="length-tabs pkg-tabs-m" data-lengths="<?php echo esc_attr($lengths_json); ?>">
           <?php foreach ($lengths as $l): ?>
           <button class="length-tab<?php echo $l['id'] === 'kratka' ? ' sel' : ''; ?>" data-id="<?php echo esc_attr($l['id']); ?>">

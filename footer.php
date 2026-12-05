@@ -34,7 +34,7 @@ $tpl  = get_template_directory_uri();
       </div>
 
       <div>
-        <h3 class="footer-h"><?php echo t('Stranice'); ?></h3>
+        <h2 class="footer-h"><?php echo t('Stranice'); ?></h2>
         <ul>
           <?php foreach ($col1 as $item):
             $url = get_permalink(get_page_by_path($item['slug'])) ?: home_url('/' . $item['slug'] . '/'); ?>
@@ -44,7 +44,7 @@ $tpl  = get_template_directory_uri();
       </div>
 
       <div>
-        <h3 class="footer-h"><?php echo t('Više'); ?></h3>
+        <h2 class="footer-h"><?php echo t('Više'); ?></h2>
         <ul>
           <?php foreach ($col2 as $item):
             $url = get_permalink(get_page_by_path($item['slug'])) ?: home_url('/' . $item['slug'] . '/'); ?>
@@ -53,6 +53,14 @@ $tpl  = get_template_directory_uri();
           <?php $b2b_page = dry65_lang() === 'sr' ? get_page_by_path('za-firme') : null; if ($b2b_page): // samo SR ?>
             <li><a href="<?php echo esc_url(get_permalink($b2b_page)); ?>"><?php echo t('Za firme'); ?></a></li>
           <?php endif; ?>
+          <?php if (dry65_lang() === 'sr'): // vaučer i blog su samo na srpskom ?>
+            <?php $voucher_page = get_page_by_path('poklon-vaucer'); if ($voucher_page): ?>
+              <li><a href="<?php echo esc_url(get_permalink($voucher_page)); ?>">Poklon vaučer</a></li>
+            <?php endif; ?>
+            <?php if (dry65_blog_has_posts()): ?>
+              <li><a href="<?php echo esc_url(get_post_type_archive_link('post')); ?>">Blog</a></li>
+            <?php endif; ?>
+          <?php endif; ?>
           <?php $faq_page = get_page_by_path('faq'); if ($faq_page): ?>
             <li><a href="<?php echo esc_url(get_permalink($faq_page)); ?>"><?php echo t('Česta pitanja'); ?></a></li>
           <?php endif; ?>
@@ -60,7 +68,7 @@ $tpl  = get_template_directory_uri();
       </div>
 
       <div>
-        <h3 class="footer-h"><?php echo t('Kontakt'); ?></h3>
+        <h2 class="footer-h"><?php echo t('Kontakt'); ?></h2>
         <ul>
           <li><?php echo esc_html($biz['address']); ?></li>
           <li><a href="tel:<?php echo esc_attr($biz['phone']); ?>"><?php echo esc_html($biz['phone_display']); ?></a></li>

@@ -88,7 +88,7 @@ add_action('template_redirect', function () {
         <h1 class="display" style="font-size:clamp(28px,4vw,46px);margin:0;line-height:1.1;letter-spacing:0.005em;">
           Tražimo asistenta u Dry65, ne moraš da imaš iskustvo!
         </h1>
-        <p class="mono" style="margin:12px 0 0;color:var(--clay);font-size:13px;letter-spacing:0.08em;text-transform:uppercase;">
+        <p class="mono" style="margin:12px 0 0;color:var(--oxblood);font-size:13px;letter-spacing:0.08em;text-transform:uppercase;">
           Novi Beograd, West 65
         </p>
         <div class="lead" style="margin-top:22px;display:flex;flex-direction:column;gap:14px;">

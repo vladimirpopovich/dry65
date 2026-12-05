@@ -452,6 +452,27 @@ function dry65_faqs_data() {
             'a' => 'Popunite online prijavu na ovoj strani: naziv firme, PIB, kontakt i model koji vas zanima. Javljamo vam se da potvrdimo detalje, a zatim zaposleni dobijaju svoje QR kodove. Prijava vas ni na šta ne obavezuje.',
             'cats' => ['za-firme'],
         ],
+        // POKLON VAUČER (samo na /poklon-vaucer/)
+        'vaucer_iznos' => [
+            'q' => 'Na koji iznos može da glasi vaučer?',
+            'a' => 'Iznos određujete vi. Feniranje košta od 1.400 din za kratku kosu, pa vaučer možete uzeti za jedan ili za više dolazaka.',
+            'cats' => ['poklon-vaucer'],
+        ],
+        'vaucer_kupovina' => [
+            'q' => 'Kako da kupim poklon vaučer za feniranje?',
+            'a' => 'Pozovite ' . $biz['phone_display'] . ', pišite na Instagram ' . $biz['instagram'] . ' ili svratite u salon u West65.',
+            'cats' => ['poklon-vaucer'],
+        ],
+        'vaucer_ostatak' => [
+            'q' => 'Šta ako se ne potroši ceo iznos odjednom?',
+            'a' => 'Posle usluge se skida samo njena cena, a ostatak ostaje na vaučeru za sledeći put.',
+            'cats' => ['poklon-vaucer'],
+        ],
+        'vaucer_termin' => [
+            'q' => 'Da li osoba sa vaučerom mora da zakaže?',
+            'a' => 'Ne. Dry65 je walk-in salon, dolazi se kad odgovara, u radno vreme salona.',
+            'cats' => ['poklon-vaucer'],
+        ],
         // GENERALNA — za home + FAQ stranicu
         'zakazivanje' => [
             'q' => 'Da li treba da zakažem termin za feniranje u Dry65?',
@@ -465,7 +486,7 @@ function dry65_faqs_data() {
         ],
         'trajanje' => [
             'q' => 'Koliko traje jedno feniranje?',
-            'a' => 'Standardno feniranje traje 30 do 45 minuta, u zavisnosti od dužine i gustine kose. Extra duga i gusta kosa može trajati do sat vremena.',
+            'a' => 'Standardno feniranje traje 20 do 45 minuta, u zavisnosti od dužine i gustine kose. Za extra dugu i gustu kosu potrebno je 45 do 60 minuta.',
             'cats' => ['home', 'usluge', 'faq'],
         ],
         'tehnike' => [

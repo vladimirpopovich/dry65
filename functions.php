@@ -21,6 +21,8 @@ require_once get_template_directory() . '/inc/b2b.php'; // B2B paketi (firma -> 
 require_once get_template_directory() . '/inc/b2b-prijava.php'; // online prijava firme sa /za-firme/
 require_once get_template_directory() . '/inc/seed-feniranje.php'; // jednokratni seed teksta (obrisati posle upotrebe)
 require_once get_template_directory() . '/inc/services-noindex.php'; // noindex + sitemap-exclude za nespremne kategorije (Stilizovanje/Nega)
+require_once get_template_directory() . '/inc/blog.php'; // blog + poklon vaučer: CTA, povezani tekstovi, GA4
+require_once get_template_directory() . '/inc/seed-blog.php'; // jednokratni uvoz prvih blog tekstova
 
 /* ---- WebP kao podrazumevani output za thumbnaile ----
    Bez ovog WP generise .jpg thumbnaile cak i ako je original .webp.
@@ -44,7 +46,7 @@ add_action('after_setup_theme', 'dry65_setup');
 
 /* ---- Enqueue ---- */
 function dry65_scripts() {
-    wp_enqueue_style('dry65-style', get_stylesheet_uri(), [], '1.1.17');
+    wp_enqueue_style('dry65-style', get_stylesheet_uri(), [], '1.1.29');
     wp_enqueue_script('dry65-js', get_template_directory_uri() . '/assets/js/dry65.js', [], '1.3.2', true);
     wp_localize_script('dry65-js', 'dry65', [
         'themeUrl' => get_template_directory_uri(),
@@ -379,6 +381,11 @@ Feniranje na četke je osnovna profesionalna tehnika oblikovanja kose kojom se u
 
 U Dry65 svakodnevno dolaze devojke iz svih delova Beograda, ne samo sa Novog Beograda. Razlog je jednostavan: kod nas se ne zakazuje. Mnoge su navikle da kod klasičnih frizera ne mogu da dobiju termin samo za feniranje, frizeri ih ne primaju ili nemaju slobodno kad njima treba. U Dry65 mogu da dođu kad god požele, bez najave, i uvek budu primljene. Iskustvo tih devojaka je fantastično: brzo, opušteno i bez pritiska, pa nam se vraćaju i preporučuju nas drugima.
 
+## Poklon vaučer i blog
+
+- [Poklon vaučer za feniranje](<?php echo home_url('/poklon-vaucer/'); ?>): iznos po izboru, glasi na ime, papirni u koverti ili QR kod, ostatak iznosa ostaje za sledeću posetu.
+- [Blog](<?php echo home_url('/blog/'); ?>): saveti o feniranju i ideje za poklon.
+
 ## Uživo zauzetost salona (/live)
 
 Za planiranje dolaska tu je stranica uživo. Na stranici [dry65.com/live](<?php echo home_url('/live/'); ?>) svako može unapred da vidi koliko je salon trenutno zauzet i da na osnovu toga izabere najbolji trenutak za dolazak, bez čekanja i bez zakazivanja.
@@ -513,7 +520,7 @@ add_action('wp_head', function() {
                 '@type' => 'HowToStep',
                 'position' => 4,
                 'name' => 'Uživajte u iskustvu',
-                'text' => 'Feniranje traje 30-45 minuta. Koristimo isključivo Schwarzkopf Professional preparate. Rezultat drži 3-5 dana.',
+                'text' => 'Feniranje traje 20 do 45 minuta. Koristimo isključivo Schwarzkopf Professional preparate. Rezultat drži 3-5 dana.',
             ],
         ],
     ];
