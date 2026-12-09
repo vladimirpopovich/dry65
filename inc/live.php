@@ -81,7 +81,7 @@ function dry65_live_text_on($hex) {
 
 /* Osoblje koje može da radi (redosled prikaza). */
 function dry65_live_staff_all() {
-    return ['Jelena', 'Ema', 'Kristina', 'Sara', 'Maja', 'Fatima']; // nova radnica se dodaje ovde kad počne
+    return ['Jelena', 'Ema', 'Kristina', 'Sara', 'Maja']; // nova radnica se dodaje ovde kad počne
 }
 
 /* ---- Trenutni raw status iz opcija ---- */
