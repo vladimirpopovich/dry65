@@ -1274,6 +1274,7 @@ add_action('admin_post_dry65_live_save', function() {
     update_option('dry65_live_updated_at', current_time('timestamp'));
     update_option('dry65_live_updated_by', get_current_user_id());
     dry65_live_log_append(); // istorija za „popular times"
+    do_action('dry65_live_status_changed');
 
     wp_redirect(add_query_arg(['page' => 'dry65-live', 'saved' => '1'], admin_url('admin.php')));
     exit;
@@ -1772,6 +1773,7 @@ function dry65_live_rest_set($req) {
     update_option('dry65_live_updated_at', current_time('timestamp'));
     update_option('dry65_live_updated_by', get_current_user_id());
     if ($status_changed) dry65_live_log_append(); // istorija za „popular times"
+    if ($status_changed) do_action('dry65_live_status_changed');
 
     $st = dry65_live_resolve();
     return [

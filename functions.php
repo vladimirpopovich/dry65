@@ -11,6 +11,7 @@ require_once get_template_directory() . '/inc/acf-fields.php';
 require_once get_template_directory() . '/inc/google-reviews.php';
 require_once get_template_directory() . '/inc/seo.php';
 require_once get_template_directory() . '/inc/live.php';
+require_once get_template_directory() . '/inc/app-auth.php'; // dry65 app: registracija/prijava gostiju (REST /app/*)
 require_once get_template_directory() . '/inc/menu-hub.php';
  require_once get_template_directory() . '/inc/en-sitemap.php'; // EN sitemap (/sitemap-en.xml)
 require_once get_template_directory() . '/inc/karijera-asistent.php'; // skriveni oglas /karijera/asistent (noindex)
@@ -18,6 +19,7 @@ require_once get_template_directory() . '/inc/paketi.php';
 require_once get_template_directory() . '/inc/wallet.php'; // digitalni wallet (Google) — koristi paketi.php
 require_once get_template_directory() . '/inc/wallet-apple.php'; // Apple Wallet (.pkpass)
 require_once get_template_directory() . '/inc/b2b.php'; // B2B paketi (firma -> zajednicki mesecni fond)
+require_once get_template_directory() . '/inc/app-api.php'; // dry65 app: push (Expo)
 require_once get_template_directory() . '/inc/b2b-prijava.php'; // online prijava firme sa /za-firme/
 require_once get_template_directory() . '/inc/seed-feniranje.php'; // jednokratni seed teksta (obrisati posle upotrebe)
 require_once get_template_directory() . '/inc/services-noindex.php'; // noindex + sitemap-exclude za nespremne kategorije (Stilizovanje/Nega)
