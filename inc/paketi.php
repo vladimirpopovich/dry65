@@ -1838,7 +1838,7 @@ add_action('template_redirect', function () {
       function showWorker(){ fill(); if(bar){ bar.style.display=''; barName.textContent=WORKER_NAME; } if(gate) gate.style.display='none'; }
       function showGate(){ if(gate) gate.style.display=''; if(bar) bar.style.display='none'; setTimeout(function(){ try{ pinInput.focus(); }catch(e){} },60); }
       function submit(){
-        var p=(pinInput.value||'').replace(/\D/g,''); if(p.length<4){ pinStatus.textContent='Unesi 4 cifre.'; return; }
+        var p=(pinInput.value||'').replace(/\D/g,''); if(p.length<4){ pinInput.focus(); return; }
         pinGo.disabled=true; pinStatus.textContent='Proveravam…';
         var done=false;
         function proceed(nm){ if(done) return; done=true; pinGo.disabled=false; WORKER_PIN=p; WORKER_NAME=nm||'Radnica'; localStorage.setItem('dry65_pk_worker_pin',p); localStorage.setItem('dry65_pk_worker_name',WORKER_NAME); pinStatus.textContent=''; showWorker(); }
@@ -1976,6 +1976,8 @@ add_action('template_redirect', function () {
       <section>
         <div class="wrap" style="max-width:460px;margin:0 auto;">
 
+          <h1 id="pk-title" class="display" style="text-align:center;text-transform:none;font-size:clamp(28px,8vw,36px);margin:10px 0 20px;">Pečatiranje paketa</h1>
+
           <!-- Prijava radnice PIN-om -->
           <div id="pk-pin-gate" style="display:none;background:var(--paper,#fff);border:1px solid var(--sage-line,#e5e5e0);border-radius:var(--radius-lg,18px);padding:24px;text-align:center;max-width:320px;margin:0 auto;">
             <p class="mono" style="margin:0 0 6px;color:var(--clay);font-size:12px;letter-spacing:0.08em;text-transform:uppercase;">Ko radi?</p>
@@ -1996,7 +1998,6 @@ add_action('template_redirect', function () {
           </div>
 
           <p id="pk-scan-status" class="muted" style="text-align:center;margin:14px 0;font-size:14px;">Pokrećem kameru…</p>
-          <p style="text-align:center;margin:0 0 18px;"><a href="<?php echo esc_url(home_url('/kasa/')); ?>" style="font-size:14px;">+ Nova kartica / nov gost →</a></p>
 
           <!-- Rezultat: punch-kartica (tap krug = pečat) -->
           <style>
@@ -2053,6 +2054,7 @@ add_action('template_redirect', function () {
       var AJAX=<?php echo wp_json_encode($ajax); ?>, HAS_STAFF=<?php echo dry65_pk_staff_all() ? 'true' : 'false'; ?>;
       <?php $start = preg_replace('/[^A-Za-z0-9]/', '', (string) wp_unslash(is_string($_GET['kod'] ?? null) ? $_GET['kod'] : '')); ?>
       var START_CODE=<?php echo wp_json_encode(substr($start, 0, 20)); ?>; // kartica otvorena kamerom telefona
+      var pkTitle=document.getElementById('pk-title');
       var pinGate=document.getElementById('pk-pin-gate'), pinInput=document.getElementById('pk-pin-input'),
           pinStatus=document.getElementById('pk-pin-status'), pinGo=document.getElementById('pk-pin-go'),
           workerBar=document.getElementById('pk-worker-bar'), workerName=document.getElementById('pk-worker-name'),
@@ -2289,7 +2291,7 @@ add_action('template_redirect', function () {
       function clearWorker(){ WORKER_PIN=''; WORKER_NAME=''; }
       function showGate(){
         closeConfirm(); viaPhone=false;
-        pinGate.style.display='';
+        pinGate.style.display=''; pkTitle.style.display='';
         workerBar.style.display='none';
         box.style.display='none'; statusEl.style.display='none'; startBtn.style.display='none';
         result.style.display='none';
@@ -2299,13 +2301,13 @@ add_action('template_redirect', function () {
       }
       function pinSubmit(){
         var p=(pinInput.value||'').replace(/\D/g,'');
-        if(p.length<4){ pinStatus.textContent='Unesi 4 cifre.'; return; }
+        if(p.length<4){ pinInput.focus(); return; }
         pinGo.disabled=true;
         if(START_CODE){ pinStatus.textContent='Proveravam…'; } // kartica je već poznata, kamera ne treba
         else {
           pinStatus.textContent='Palim kameru…';
           // Kameru palimo ODMAH u okviru ovog tapa (iPhone traži gesture). PIN proveravamo u pozadini.
-          pinGate.style.display='none'; workerBar.style.display='none';
+          pinGate.style.display='none'; pkTitle.style.display='none'; workerBar.style.display='none';
           box.style.display=''; statusEl.style.display='';
           if(manualWrap) manualWrap.style.display='';
           WORKER_PIN=p; // ako kamera pročita QR pre odgovora, zahtev već nosi PIN (server ga proverava)
@@ -2319,7 +2321,7 @@ add_action('template_redirect', function () {
             pinStatus.textContent=''; workerBar.style.display='flex'; workerName.textContent=WORKER_NAME;
             if(START_CODE){
               var c=START_CODE; START_CODE=''; viaPhone=true;
-              pinGate.style.display='none'; statusEl.style.display=''; if(manualWrap) manualWrap.style.display='';
+              pinGate.style.display='none'; pkTitle.style.display='none'; statusEl.style.display=''; if(manualWrap) manualWrap.style.display='';
               lookup(c);
             }
           } else {
@@ -3111,7 +3113,7 @@ add_action('template_redirect', function () {
       if(backEl) backEl.addEventListener('click',function(e){ e.preventDefault(); showChoice(); });
       if(formEl) formEl.addEventListener('submit',function(e){ var em=identExist&&identExist.style.display!=='none'; var c=document.getElementById('kasa-cid'); if(em&&(!c||!c.value)){ e.preventDefault(); alert('Izaberi gosta iz pretrage.'); } });
       if(pinGo) pinGo.addEventListener('click', function(){
-        var p=(pinIn.value||'').replace(/\D/g,''); if(p.length<4){ pinSt.textContent='Unesi 4 cifre.'; return; }
+        var p=(pinIn.value||'').replace(/\D/g,''); if(p.length<4){ pinIn.focus(); return; }
         pinGo.disabled=true; pinSt.textContent='Proveravam…';
         var fd=new FormData(); fd.append('action','dry65_pk_pin'); fd.append('nonce',NONCE); fd.append('pin',p);
         fetch(AJAX,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
