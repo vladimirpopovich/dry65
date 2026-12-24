@@ -488,7 +488,7 @@ function dry65_pk_extend($id, $new_date, $note = '') {
    kasnije ne mora da džojnuje. Vreme = Beograd (isto kao /live logovi).
    Prikaza nema — samo se skuplja istorija.
    ============================================================ */
-if (!defined('DRY65_PK_STAMPLOG_DB')) define('DRY65_PK_STAMPLOG_DB', 1);
+if (!defined('DRY65_PK_STAMPLOG_DB')) define('DRY65_PK_STAMPLOG_DB', 2);
 
 function dry65_pk_stamp_log_table() { global $wpdb; return $wpdb->prefix . 'dry65_stamp_log'; }
 
@@ -507,7 +507,7 @@ function dry65_pk_stamp_log_install() {
         event VARCHAR(16) NOT NULL DEFAULT '',
         delta INT NOT NULL DEFAULT 0,
         balance_after INT NOT NULL DEFAULT 0,
-        tier VARCHAR(12) NOT NULL DEFAULT '',
+        tier VARCHAR(20) NOT NULL DEFAULT '',
         plan VARCHAR(120) NOT NULL DEFAULT '',
         source VARCHAR(12) NOT NULL DEFAULT '',
         staff_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
@@ -612,7 +612,7 @@ function dry65_pk_action_form($acc, $act, $label, $return = '', $bg = '') {
     <?php return ob_get_clean();
 }
 
-/* ---- Radnice: PIN identifikacija na skeneru (ne login, uređaj je već ulogovan) ----
+/* ---- Radnice: PIN identifikacija na skeneru (skener radi bez WP prijave; /kasa i kartice i dalje traže prijavu) ----
    Čuva se u opciji dry65_pk_staff: [ ['id'=>.., 'name'=>.., 'pin_hash'=>..], .. ]. */
 function dry65_pk_staff_all() {
     $s = get_option('dry65_pk_staff', []);
@@ -627,6 +627,77 @@ function dry65_pk_staff_verify($pin) {
     }
     return '';
 }
+
+/* ---- Ograničenje pogrešnih PIN pokušaja (skener je javan, bez WP prijave) ----
+   Po uređaju/IP: 5 pogrešnih za 15 min. Ukupno za nepoznate uređaje: 30 na sat i 100 na dan,
+   da se 4 cifre ne mogu pogoditi menjanjem IP adresa. Uređaj na kom je PIN već jednom
+   uspešno unet dobija potpisan kolačić i ne zavisi od ukupnog limita (da tuđi napad ne
+   zaključa salon). */
+if (!defined('DRY65_PK_DEVICE_COOKIE')) define('DRY65_PK_DEVICE_COOKIE', 'dry65_pk_device');
+
+/* ID poznatog uređaja iz kolačića, ili '' ako ga nema / potpis ne valja. */
+function dry65_pk_device_id() {
+    $raw = isset($_COOKIE[DRY65_PK_DEVICE_COOKIE]) ? (string) $_COOKIE[DRY65_PK_DEVICE_COOKIE] : '';
+    if (!preg_match('/^([a-f0-9]{32})\.([a-f0-9]{64})$/', $raw, $m)) return '';
+    return hash_equals(hash_hmac('sha256', $m[1], wp_salt('auth')), $m[2]) ? $m[1] : '';
+}
+function dry65_pk_device_remember() {
+    if (headers_sent()) return;
+    $id = dry65_pk_device_id() ?: bin2hex(random_bytes(16));
+    setcookie(DRY65_PK_DEVICE_COOKIE, $id . '.' . hash_hmac('sha256', $id, wp_salt('auth')), [
+        'expires'  => time() + 180 * DAY_IN_SECONDS,
+        'path'     => COOKIEPATH ?: '/',
+        'secure'   => is_ssl(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+
+/* Proveri PIN uz limit. Vraća ['name'=>ime] ili ['name'=>'', 'msg'=>.., 'status'=>..].
+   Poruke namerno sadrže „PIN" (tako ih prepoznaje JS na karticama). */
+function dry65_pk_pin_check($pin) {
+    global $wpdb;
+    $pin = preg_replace('/\D/', '', (string) $pin);
+    if (!dry65_pk_staff_all()) return ['name' => '', 'msg' => 'Nijedan PIN nije podešen. Dodaj radnice u wp-adminu.', 'status' => 403];
+    if ($pin === '') return ['name' => '', 'msg' => 'Unesi PIN radnice.', 'status' => 401];
+
+    $device  = dry65_pk_device_id();
+    $trusted = $device !== '' || current_user_can(DRY65_PK_CAP);
+    $ip      = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ($_SERVER['REMOTE_ADDR'] ?? ''));
+    $key     = md5($device !== '' ? 'd:' . $device : 'ip:' . $ip);
+
+    // Brava: paralelni zahtevi ne smeju da zaobiđu brojač.
+    $lock = $wpdb->prefix . 'dry65_pin';
+    if ((int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 5)', $lock)) !== 1) {
+        return ['name' => '', 'msg' => 'Provera PIN-a je zauzeta, probaj ponovo.', 'status' => 429];
+    }
+    $now = time();
+    wp_cache_delete('dry65_pk_pin_fails', 'options');
+    $fails = get_option('dry65_pk_pin_fails', []);
+    $fails = array_values(array_filter(is_array($fails) ? $fails : [], function ($f) use ($now) { return $f['t'] > $now - DAY_IN_SECONDS; }));
+
+    $mine = 0; $hour = 0; $day = 0;
+    foreach ($fails as $f) {
+        if ($f['k'] === $key && $f['t'] > $now - 15 * MINUTE_IN_SECONDS) $mine++;
+        if (empty($f['d'])) { $day++; if ($f['t'] > $now - HOUR_IN_SECONDS) $hour++; }
+    }
+
+    if ($mine >= 5 || (!$trusted && ($hour >= 30 || $day >= 100))) {
+        $res = ['name' => '', 'msg' => 'Previše pogrešnih PIN pokušaja. Sačekaj 15 minuta.', 'status' => 429];
+    } else {
+        $name = dry65_pk_staff_verify($pin);
+        if ($name !== '') {
+            $res = ['name' => $name];
+        } else {
+            $fails[] = ['t' => $now, 'k' => $key, 'd' => $trusted ? 1 : 0];
+            update_option('dry65_pk_pin_fails', array_slice($fails, -500), false);
+            $res = ['name' => '', 'msg' => 'Pogrešan PIN.', 'status' => 401];
+        }
+    }
+    $wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+    return $res;
+}
+
 function dry65_pk_staff_add($name, $pin) {
     $name = sanitize_text_field($name);
     $pin  = preg_replace('/\D/', '', (string) $pin);
@@ -831,7 +902,7 @@ function dry65_pk_staff_page() {
     ?>
     <div class="wrap">
       <h1>Radnice</h1>
-      <p style="max-width:640px;color:#555;">Svaka radnica ima svoj 4-cifreni PIN. Na strani <code>/skener</code> unese PIN da se zna KO skida pečate; kad završi, klikne „Završi" pa sledeća unese svoj. PIN nije lozinka za sajt (telefon je već ulogovan) nego oznaka ko radi.</p>
+      <p style="max-width:640px;color:#555;">Svaka radnica ima svoj 4-cifreni PIN. Na strani <code>/skener</code> unese PIN da se zna KO skida pečate; kad završi, klikne „Završi" pa sledeća unese svoj. Na <code>/skener</code> nije potrebna prijava na sajt, PIN je jedina zaštita, zato ga radnice ne treba da dele.</p>
       <?php if (isset($_GET['added'])): ?><div class="notice notice-success is-dismissible"><p>Radnica dodata.</p></div><?php endif; ?>
       <?php if (isset($_GET['err'])): ?><div class="notice notice-error is-dismissible"><p>Nije dodato — ime je obavezno, PIN mora biti tačno 4 cifre i ne sme se poklapati sa postojećim.</p></div><?php endif; ?>
       <?php if (isset($_GET['deleted'])): ?><div class="notice notice-success is-dismissible"><p>Radnica obrisana.</p></div><?php endif; ?>
@@ -1799,32 +1870,43 @@ function dry65_pk_public_state($acc) {
     ];
 }
 
-add_action('wp_ajax_dry65_pk_scan', function () {
-    if (!current_user_can(DRY65_PK_CAP)) wp_send_json_error(['msg' => 'Nemate dozvolu.'], 403);
-    check_ajax_referer('dry65_pk_scan', 'nonce');
+/* Skener radi bez WP prijave: svaki zahtev nosi PIN i server ga proverava. */
+function dry65_pk_ajax_nocache() {
+    nocache_headers();
+    do_action('litespeed_control_set_nocache', 'dry65 skener ajax');
+}
+function dry65_pk_scan_ajax() {
+    dry65_pk_ajax_nocache();
+    $pin = dry65_pk_pin_check(wp_unslash($_POST['pin'] ?? ''));
+    if ($pin['name'] === '') wp_send_json_error(['msg' => $pin['msg'], 'need_pin' => true], $pin['status']);
+    $worker = $pin['name'];
     $mode = sanitize_key($_POST['mode'] ?? 'lookup');
     $code = sanitize_text_field(wp_unslash($_POST['code'] ?? ''));
+    // B2B QR je /b2b/{firma}/{kod}.
+    if (preg_match('~/b2b/[^/]+/([^/?#\s]+)~', $code, $m)) dry65_b2b_scan_respond($m[1], $mode, $worker);
     // QR sadrži ceo URL /kartica/{kod} — izvuci kod; ručni unos je već sam kod.
-    if (preg_match('#kartica/([^/?#\s]+)#', $code, $m)) $code = $m[1];
+    if (preg_match('~kartica/([^/?#\s]+)~', $code, $m)) $code = $m[1];
     $code = trim($code, "/ \t\n");
     if ($code === '') wp_send_json_error(['msg' => 'Prazan kod.'], 400);
     $acc = dry65_pk_get_by_code($code);
-    if (!$acc) wp_send_json_error(['msg' => 'Kartica nije pronađena.'], 404);
+    if (!$acc) dry65_b2b_scan_respond($code, $mode, $worker); // ručno unet B2B kod (ili „nije pronađena")
 
     if ($mode === 'spend') {
-        if ($acc->type !== 'paket') {
-            wp_send_json_error(['msg' => 'Ovo je vaučer. Otvori karticu i unesi iznos za skidanje.', 'state' => dry65_pk_public_state($acc)], 400);
-        }
         if (dry65_pk_is_expired($acc)) {
             wp_send_json_error(['msg' => 'Kartica je istekla.', 'state' => dry65_pk_public_state($acc)], 400);
         }
-        // Ko radi (PIN). Ako još nema unetih radnica, ne blokiramo (dok Vlada ne podesi PIN-ove).
-        $worker = dry65_pk_staff_verify($_POST['pin'] ?? '');
-        if ($worker === '' && dry65_pk_staff_all()) {
-            wp_send_json_error(['msg' => 'Unesi PIN radnice.', 'need_pin' => true, 'state' => dry65_pk_public_state($acc)], 401);
-        }
         $act = sanitize_key($_POST['act'] ?? 'feniranje');
-        if ($act === 'tretman') {
+        if ($acc->type === 'vaucer') { // vaučer: skida iznos u dinarima (isto kao na kartici)
+            $amount = (int) ($_POST['amount'] ?? 0);
+            if ($act !== 'iznos' || $amount < 1) {
+                wp_send_json_error(['msg' => 'Unesi iznos.', 'state' => dry65_pk_public_state($acc)], 400);
+            }
+            if ((int) $acc->balance <= 0) {
+                wp_send_json_error(['msg' => 'Vaučer je potrošen.', 'state' => dry65_pk_public_state($acc)], 400);
+            }
+            $note = sanitize_text_field(wp_unslash($_POST['note'] ?? ''));
+            dry65_pk_apply($acc->id, -$amount, $note !== '' ? $note : 'Potrošnja', $worker, 'skener');
+        } elseif ($act === 'tretman') {
             if (!dry65_pk_reward_available($acc)) {
                 wp_send_json_error(['msg' => 'Tretman je već iskorišćen.', 'state' => dry65_pk_public_state($acc)], 400);
             }
@@ -1844,34 +1926,29 @@ add_action('wp_ajax_dry65_pk_scan', function () {
         $acc = dry65_pk_get($acc->id);
     }
     wp_send_json_success(dry65_pk_public_state($acc));
-});
-// Neulogovani (npr. istekla sesija) — čist JSON umesto WP „0".
-add_action('wp_ajax_nopriv_dry65_pk_scan', function () {
-    wp_send_json_error(['msg' => 'Sesija je istekla — prijavi se ponovo na sajt.'], 403);
-});
+}
+add_action('wp_ajax_dry65_pk_scan', 'dry65_pk_scan_ajax');
+add_action('wp_ajax_nopriv_dry65_pk_scan', 'dry65_pk_scan_ajax');
 
-// Prijava radnice PIN-om (vrati ime ako PIN odgovara).
-add_action('wp_ajax_dry65_pk_pin', function () {
-    if (!current_user_can(DRY65_PK_CAP)) wp_send_json_error(['msg' => 'Nemate dozvolu.'], 403);
-    check_ajax_referer('dry65_pk_scan', 'nonce');
-    $name = dry65_pk_staff_verify($_POST['pin'] ?? '');
-    if ($name === '') wp_send_json_error(['msg' => 'Pogrešan PIN.'], 400);
-    wp_send_json_success(['name' => $name]);
-});
-add_action('wp_ajax_nopriv_dry65_pk_pin', function () {
-    wp_send_json_error(['msg' => 'Sesija je istekla — prijavi se ponovo na sajt.'], 403);
-});
+// Prijava radnice PIN-om (vrati ime ako PIN odgovara). Koriste je skener, /kasa i kartice.
+function dry65_pk_pin_ajax() {
+    dry65_pk_ajax_nocache();
+    $pin = dry65_pk_pin_check(wp_unslash($_POST['pin'] ?? ''));
+    if ($pin['name'] === '') wp_send_json_error(['msg' => $pin['msg']], $pin['status']);
+    dry65_pk_device_remember();
+    wp_send_json_success(['name' => $pin['name']]);
+}
+add_action('wp_ajax_dry65_pk_pin', 'dry65_pk_pin_ajax');
+add_action('wp_ajax_nopriv_dry65_pk_pin', 'dry65_pk_pin_ajax');
 
 add_action('template_redirect', function () {
     if (!get_query_var('dry65_skener')) return;
-    if (!is_user_logged_in() || !current_user_can(DRY65_PK_CAP)) {
-        auth_redirect(); // WP login, pa nazad na /skener
-        exit;
-    }
-    $nonce = wp_create_nonce('dry65_pk_scan');
+    // Bez WP prijave: stranica je prazna ljuska, sve podatke i radnje štiti PIN na serveru.
+    if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
     $ajax  = admin_url('admin-ajax.php');
     status_header(200);
     nocache_headers();
+    header('X-LiteSpeed-Cache-Control: no-cache');
     do_action('litespeed_control_set_nocache', 'dry65 skener');
     add_filter('wp_robots', 'wp_robots_no_robots'); // interni alat osoblja — ne indeksiraj
     add_filter('show_admin_bar', '__return_false');
@@ -1929,6 +2006,20 @@ add_action('template_redirect', function () {
             </div>
           </div>
 
+          <!-- Potvrda pre svakog skidanja -->
+          <div id="pk-confirm" role="dialog" aria-modal="true" aria-labelledby="pk-confirm-title" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(17,28,29,0.55);align-items:flex-end;justify-content:center;">
+            <div id="pk-confirm-sheet" style="width:100%;max-width:460px;box-sizing:border-box;background:#fff;color:#111C1D;border-radius:26px 26px 0 0;padding:14px 22px calc(22px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -12px 40px rgba(0,0,0,0.22);transform:translateY(100%);transition:transform .22s ease;">
+              <div aria-hidden="true" style="width:44px;height:5px;border-radius:999px;background:#ddd5cd;margin:0 auto 18px;"></div>
+              <h2 id="pk-confirm-title" class="display" style="font-size:26px;margin:0 0 10px;"></h2>
+              <p id="pk-confirm-name" style="margin:0;font-size:17px;font-weight:600;"></p>
+              <p id="pk-confirm-plan" style="margin:2px 0 0;font-size:13px;color:#6b625c;"></p>
+              <p id="pk-confirm-time" style="margin:18px 0 0;font-size:34px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;"></p>
+              <p id="pk-confirm-date" style="margin:6px 0 20px;font-size:14px;color:#6b625c;"></p>
+              <button type="button" id="pk-confirm-yes" style="display:block;width:100%;cursor:pointer;border:0;border-radius:999px;padding:15px;font-size:17px;font-weight:600;background:#1f7a4d;color:#fff;">Potvrdi</button>
+              <button type="button" id="pk-confirm-no" style="display:block;width:100%;cursor:pointer;border:0;border-radius:999px;padding:13px;margin-top:10px;font-size:15px;font-weight:600;background:#f1ece6;color:#111C1D;">Otkaži</button>
+            </div>
+          </div>
+
           <!-- Ručni unos (rezerva / test bez kamere) -->
           <details id="pk-manual-wrap" style="margin-top:22px;">
             <summary style="cursor:pointer;color:var(--muted);font-size:14px;">Ručni unos koda (ako kamera zakoči)</summary>
@@ -1944,8 +2035,7 @@ add_action('template_redirect', function () {
     <script src="<?php echo esc_url(get_template_directory_uri() . '/assets/js/html5-qrcode.min.js'); ?>"></script>
     <script>
     (function(){
-      var AJAX=<?php echo wp_json_encode($ajax); ?>, NONCE=<?php echo wp_json_encode($nonce); ?>, CARD_BASE=<?php echo wp_json_encode(home_url("/kartica/")); ?>;
-      var HAS_STAFF=<?php echo count(dry65_pk_staff_all()) ? 'true' : 'false'; ?>;
+      var AJAX=<?php echo wp_json_encode($ajax); ?>, HAS_STAFF=<?php echo dry65_pk_staff_all() ? 'true' : 'false'; ?>;
       var pinGate=document.getElementById('pk-pin-gate'), pinInput=document.getElementById('pk-pin-input'),
           pinStatus=document.getElementById('pk-pin-status'), pinGo=document.getElementById('pk-pin-go'),
           workerBar=document.getElementById('pk-worker-bar'), workerName=document.getElementById('pk-worker-name'),
@@ -1963,11 +2053,12 @@ add_action('template_redirect', function () {
 
       var scanning=false, current=null, hintTimer=null, html5qr=null, starting=false;
 
-      function post(mode, code, act){
+      function post(mode, code, act, extra){
         var fd=new FormData();
-        fd.append('action','dry65_pk_scan'); fd.append('nonce',NONCE);
+        fd.append('action','dry65_pk_scan');
         fd.append('mode',mode); fd.append('code',code);
         if(act) fd.append('act',act);
+        if(extra) for(var k in extra) fd.append(k, extra[k]);
         if(WORKER_PIN) fd.append('pin',WORKER_PIN);
         return fetch(AJAX,{method:'POST',body:fd,credentials:'same-origin'})
           .then(function(r){return r.json().then(function(j){return {ok:r.ok, j:j};});});
@@ -1984,10 +2075,19 @@ add_action('template_redirect', function () {
         result.style.display='';
         resPlan.textContent=state.plan;
         resName.textContent=state.name;
+        if(state.type==='b2b'){ renderB2b(state); return; }
         if(state.type!=='paket'){
-          resPunch.innerHTML='<p class="muted" style="margin:0 0 12px;">Vaučer: '+escapeHtml(state.text)+'</p>'
-            +'<a href="'+CARD_BASE+encodeURIComponent(state.code)+'/" style="display:inline-block;border-radius:999px;padding:12px 26px;font-size:15px;font-weight:600;background:var(--clay,#b07a5a);color:#fff;text-decoration:none;">Skini iznos</a>';
-          resHint.textContent=''; return;
+          var h2='<p class="muted" style="margin:0 0 12px;">Vaučer: '+escapeHtml(state.text)+'</p>';
+          if(!state.expired && state.balance>0){
+            h2+='<div style="display:grid;gap:10px;width:100%;max-width:280px;">'
+              +'<input id="pk-v-amount" type="number" min="1" max="'+state.balance+'" step="1" inputmode="numeric" placeholder="Iznos za skidanje (din)" style="width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid var(--sage-line,#ccc);border-radius:12px;font-size:18px;text-align:center;">'
+              +'<input id="pk-v-note" type="text" placeholder="Napomena (opciono)" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1px solid var(--sage-line,#ccc);border-radius:12px;font-size:15px;">'
+              +'<button type="button" id="pk-v-go" style="cursor:pointer;border:0;border-radius:999px;padding:12px 26px;font-size:15px;font-weight:600;background:var(--clay,#b07a5a);color:#fff;">Skini iznos</button>'
+              +'</div>';
+          }
+          resPunch.innerHTML=h2;
+          resHint.textContent=state.expired?'Kartica je istekla, skidanje onemogućeno.':(state.balance<=0?'Vaučer je potrošen.':'');
+          return;
         }
         var lock=!!state.expired, h='';
         for(var i=0;i<state.initial;i++){
@@ -2005,25 +2105,91 @@ add_action('template_redirect', function () {
         else resHint.textContent='Klik na krug će poništiti jedno feniranje, klik na tretman će poništiti tretman.';
       }
 
-      function stamp(dot, act){
+      function renderB2b(state){
+        var pill='cursor:pointer;border:0;border-radius:999px;padding:12px 26px;font-size:15px;font-weight:600;background:var(--clay,#b07a5a);color:#fff;';
+        var h='<p class="muted" style="margin:0 0 12px;width:100%;">'+escapeHtml(state.text)+'</p>';
+        if(!state.blocked){
+          h+='<div style="display:grid;gap:10px;width:100%;max-width:280px;">';
+          if(state.model==='vauceri'){
+            h+='<input id="pk-v-amount" type="number" min="1" max="'+state.balance+'" step="1" inputmode="numeric" placeholder="Iznos za skidanje (din)" style="width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid var(--sage-line,#ccc);border-radius:12px;font-size:18px;text-align:center;">'
+              +'<button type="button" id="pk-v-go" style="'+pill+'">Skini iznos</button>';
+          } else {
+            h+='<button type="button" id="pk-b2b-go" style="'+pill+'">'+(state.model==='sufinansiranje'?'Zabeleži feniranje':'Skini 1 feniranje')+'</button>';
+          }
+          h+='</div>';
+        }
+        resPunch.innerHTML=h;
+        resHint.textContent=state.blocked||state.info||'';
+      }
+
+      var cfBox=document.getElementById('pk-confirm'), cfYes=document.getElementById('pk-confirm-yes'),
+          cfNo=document.getElementById('pk-confirm-no'), cfSheet=document.getElementById('pk-confirm-sheet'), cfAction=null, cfClock=null;
+      function cfTick(){
+        var d=new Date(), tz={timeZone:'Europe/Belgrade'};
+        document.getElementById('pk-confirm-time').textContent=d.toLocaleTimeString('sr-Latn-RS',Object.assign({hour:'2-digit',minute:'2-digit',hourCycle:'h23'},tz));
+        document.getElementById('pk-confirm-date').textContent=d.toLocaleDateString('sr-Latn-RS',Object.assign({weekday:'long',day:'numeric',month:'long',year:'numeric'},tz));
+      }
+      function askConfirm(title, action){
+        if(!current) return;
+        document.getElementById('pk-confirm-title').textContent=title;
+        document.getElementById('pk-confirm-name').textContent=current.name;
+        document.getElementById('pk-confirm-plan').textContent=current.plan;
+        cfAction=action; cfTick(); clearInterval(cfClock); cfClock=setInterval(cfTick,1000);
+        cfBox.style.display='flex';
+        cfSheet.offsetHeight; cfSheet.style.transform='translateY(0)'; // podigni sa dna
+        cfNo.focus({preventScroll:true}); // fokus na „Otkaži": slučajan Enter ne skida
+      }
+      function closeConfirm(){ cfAction=null; clearInterval(cfClock); cfBox.style.display='none'; cfSheet.style.transform='translateY(100%)'; }
+      cfYes.addEventListener('click', function(){ var a=cfAction; closeConfirm(); if(a) a(); });
+      cfNo.addEventListener('click', closeConfirm);
+      cfBox.addEventListener('click', function(e){ if(e.target===cfBox) closeConfirm(); });
+      document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeConfirm(); });
+
+      function needPin(res){
+        if(!(res.j && res.j.data && res.j.data.need_pin)) return false;
+        clearWorker(); pinStatus.textContent=res.j.data.msg||'Prijavi se PIN-om.'; showGate(); return true;
+      }
+
+      function stamp(dot, act, extra){
         if(!current) return;
         dot.setAttribute('disabled','');
-        post('spend', current.code, act).then(function(res){
-          if(res.j && res.j.success){ renderPunch(res.j.data); }
-          else if(res.j && res.j.data && res.j.data.need_pin){ clearWorker(); alert('Prijavi se PIN-om.'); showGate(); }
+        post('spend', current.code, act, extra).then(function(res){
+          if(res.j && res.j.success){
+            renderPunch(res.j.data);
+            if(res.j.data.type==='b2b') resHint.textContent=res.j.data.model==='sufinansiranje'?'Feniranje zabeleženo.':'Skinuto.';
+          }
+          else if(needPin(res)){}
           else { dot.removeAttribute('disabled'); alert((res.j && res.j.data && res.j.data.msg) || 'Nije uspelo.'); if(res.j&&res.j.data&&res.j.data.state) renderPunch(res.j.data.state); }
         }).catch(function(){ dot.removeAttribute('disabled'); alert('Greška u vezi.'); });
       }
       resPunch.addEventListener('click', function(e){
+        var go=e.target && e.target.closest ? e.target.closest('#pk-v-go') : null;
+        if(go){
+          if(go.hasAttribute('disabled') || !current) return;
+          var amount=parseInt(document.getElementById('pk-v-amount').value,10)||0;
+          if(amount<1){ alert('Unesi iznos.'); return; }
+          amount=Math.min(amount, current.balance);
+          var noteEl=document.getElementById('pk-v-note'), note=noteEl?noteEl.value:''; // B2B vaučer nema napomenu
+          askConfirm('Skini '+amount.toLocaleString('sr-Latn-RS')+' din?', function(){ stamp(go, 'iznos', {amount:amount, note:note}); });
+          return;
+        }
+        var one=e.target && e.target.closest ? e.target.closest('#pk-b2b-go') : null;
+        if(one){
+          if(one.hasAttribute('disabled') || !current) return;
+          askConfirm(current.model==='sufinansiranje'?'Zabeleži feniranje?':'Skini 1 feniranje?', function(){ stamp(one, 'b2b'); });
+          return;
+        }
         var dot=e.target && e.target.closest ? e.target.closest('.pk-dot') : null;
         if(!dot || dot.classList.contains('on') || dot.hasAttribute('disabled')) return;
-        stamp(dot, dot.getAttribute('data-act'));
+        var act=dot.getAttribute('data-act');
+        askConfirm(act==='tretman' ? 'Iskoristi gratis tretman: '+current.reward+'?' : 'Skini 1 pečat?', function(){ stamp(dot, act); });
       });
 
       function lookup(code){
         showStatus('Tražim…');
         post('lookup', code).then(function(res){
           if(res.j && res.j.success){ renderPunch(res.j.data); }
+          else if(needPin(res)){}
           else { flash((res.j && res.j.data && res.j.data.msg) || 'Greška.'); resume(); }
         }).catch(function(){ flash('Greška u vezi.'); resume(); });
       }
@@ -2076,7 +2242,9 @@ add_action('template_redirect', function () {
           function(){ /* nema QR u frejmu — normalno, ignoriši */ }
         ).then(function(){
           clearTimeout(watchdog);
-          starting=false; scanning=true; showStatus('Skeniram… uperi u QR');
+          starting=false; scanning=true;
+          if(pinGate.style.display!=='none'){ stopCamera(); return; } // PIN odbijen dok se kamera palila
+          showStatus('Skeniram… uperi u QR');
           if(hintTimer)clearTimeout(hintTimer);
           hintTimer=setTimeout(function(){ if(scanning) showStatus('Ako ne čita: priđi bliže, dobro osvetli QR, ili koristi ručni unos ispod.'); },8000);
         }).catch(function(err){
@@ -2093,6 +2261,7 @@ add_action('template_redirect', function () {
       startBtn.addEventListener('click', startCamera);
 
       function stopCamera(){
+        scanning=false;
         if(hintTimer) clearTimeout(hintTimer);
         if(html5qr){
           try {
@@ -2104,6 +2273,7 @@ add_action('template_redirect', function () {
       }
       function clearWorker(){ WORKER_PIN=''; WORKER_NAME=''; }
       function showGate(){
+        closeConfirm();
         pinGate.style.display='';
         workerBar.style.display='none';
         box.style.display='none'; statusEl.style.display='none'; startBtn.style.display='none';
@@ -2111,17 +2281,6 @@ add_action('template_redirect', function () {
         if(manualWrap) manualWrap.style.display='none';
         stopCamera();
         setTimeout(function(){ pinInput.value=''; try{ pinInput.focus(); }catch(e){} }, 50);
-      }
-      function enterScanner(name){
-        pinGate.style.display='none';
-        if(name){ workerBar.style.display='flex'; workerName.textContent=name; } else { workerBar.style.display='none'; }
-        statusEl.style.display=''; box.style.display='';
-        if(manualWrap) manualWrap.style.display='';
-        promptCamera();
-      }
-      function promptCamera(){
-        showStatus('Tapni „Uključi kameru" pa uperi u QR gosta.');
-        startBtn.style.display='';
       }
       function pinSubmit(){
         var p=(pinInput.value||'').replace(/\D/g,'');
@@ -2131,27 +2290,28 @@ add_action('template_redirect', function () {
         pinGate.style.display='none'; workerBar.style.display='none';
         box.style.display=''; statusEl.style.display='';
         if(manualWrap) manualWrap.style.display='';
+        WORKER_PIN=p; // ako kamera pročita QR pre odgovora, zahtev već nosi PIN (server ga proverava)
         startCamera();
-        var fd=new FormData(); fd.append('action','dry65_pk_pin'); fd.append('nonce',NONCE); fd.append('pin',p);
+        var fd=new FormData(); fd.append('action','dry65_pk_pin'); fd.append('pin',p);
         fetch(AJAX,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
           pinGo.disabled=false;
           if(j && j.success){
             WORKER_PIN=p; WORKER_NAME=j.data.name;
             pinStatus.textContent=''; workerBar.style.display='flex'; workerName.textContent=WORKER_NAME;
           } else {
-            stopCamera();
+            clearWorker();
             pinStatus.textContent=(j&&j.data&&j.data.msg)||'Pogrešan PIN.'; pinInput.value='';
             showGate();
           }
-        }).catch(function(){ pinGo.disabled=false; stopCamera(); pinStatus.textContent='Greška u vezi.'; showGate(); });
+        }).catch(function(){ pinGo.disabled=false; clearWorker(); pinStatus.textContent='Greška u vezi.'; showGate(); });
       }
       pinGo.addEventListener('click', pinSubmit);
       pinInput.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); pinSubmit(); } });
       workerEnd.addEventListener('click', function(){ clearWorker(); showGate(); });
 
-      // Init: ima radnica a niko nije prijavljen -> PIN kapija; inače uđi u skener.
-      if(HAS_STAFF){ showGate(); }
-      else { enterScanner(''); }
+      // Init: uvek PIN kapija.
+      showGate();
+      if(!HAS_STAFF){ pinStatus.textContent='Nijedan PIN nije podešen. Dodaj radnice u wp-adminu.'; pinGo.disabled=true; }
     })();
     </script>
     <?php
@@ -2683,6 +2843,12 @@ add_action('admin_post_dry65_pk_kasa_create', function () {
     }
     if (!$id) { wp_safe_redirect(add_query_arg('err', '1', $back)); exit; }
 
+    // Gost je odmah iskoristio deo paketa (prekidači na formi, podrazumevano isključeni).
+    if ($type === 'paket') {
+        if (!empty($_POST['used_fen']))   dry65_pk_apply($id, -1, 'Feniranje', $worker, 'kasa');
+        if (!empty($_POST['used_bonus'])) dry65_pk_use_reward($id, $worker, 'kasa');
+    }
+
     $acc  = dry65_pk_get($id);
     wp_safe_redirect(add_query_arg(['done' => $acc->code], $back));
     exit;
@@ -2764,14 +2930,25 @@ add_action('template_redirect', function () {
       <?php endif; ?>
       <div class="wrap" style="max-width:440px;margin:0 auto;">
 
-      <?php if ($acc): // ------- USPEH: kartica napravljena ------- ?>
+      <?php if ($acc && ($_GET['mail'] ?? '') === '1'): // ------- HVALA: kartica napravljena i mejl poslat ------- ?>
+        <?php $what = $acc->type === 'vaucer' ? 'vaučer' : 'paket'; ?>
+        <div style="background:#fff;border-radius:22px;padding:34px 24px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,0.10);">
+          <div style="width:68px;height:68px;border-radius:50%;background:#1f7a4d;color:#fff;font-size:34px;line-height:68px;margin:0 auto 18px;">✓</div>
+          <h1 class="display" style="font-size:clamp(26px,7vw,34px);margin:0 0 10px;text-transform:none;">Uspešno ste napravili novi <?php echo esc_html($what); ?></h1>
+          <p style="margin:0;font-size:16px;color:#555;">Klijentkinji je poslat email.</p>
+          <p style="margin:14px 0 0;font-size:14px;color:#777;"><?php echo esc_html($acc->name . ' · ' . $acc->email); ?></p>
+        </div>
+        <a href="<?php echo esc_url(home_url('/kasa/')); ?>" style="display:block;margin-top:16px;text-align:center;border-radius:999px;padding:14px;font-size:16px;font-weight:600;background:var(--clay,#b07a5a);color:#fff;text-decoration:none;">Nova kartica</a>
+        <a href="<?php echo esc_url(add_query_arg('done', $acc->code, home_url('/kasa/'))); ?>" style="display:block;margin-top:14px;text-align:center;font-size:14px;color:var(--ink,#333);">Prikaži QR kod kartice</a>
+
+      <?php elseif ($acc): // ------- USPEH: kartica napravljena ------- ?>
         <?php $card_url = dry65_pk_card_url($acc->code); ?>
         <div style="background:#fff;border:1px solid var(--sage-line,#e5e5e0);border-radius:18px;padding:22px;text-align:center;">
           <div style="color:#1f7a4d;font-weight:600;font-size:15px;">✓ Kartica napravljena</div>
           <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:26px;margin:4px 0 2px;"><?php echo esc_html($acc->name); ?></div>
-          <div class="muted" style="font-size:13px;color:#777;"><?php echo esc_html($acc->type === 'vaucer' ? 'Vaučer' : ($acc->plan ?: 'Paket')); ?> &middot; <?php echo esc_html(dry65_pk_balance_text($acc)); ?></div>
-          <?php if (isset($_GET['mail'])): ?>
-            <div style="margin-top:8px;font-size:13px;color:<?php echo $_GET['mail'] === '1' ? '#1f7a4d' : '#a00'; ?>;"><?php echo $_GET['mail'] === '1' ? 'Link poslat na email.' : 'Email nije poslat (proveri adresu).'; ?></div>
+          <div class="muted" style="font-size:13px;color:#777;"><?php echo esc_html($acc->type === 'vaucer' ? 'Vaučer' : ($acc->plan ?: 'Paket')); ?> &middot; <?php echo esc_html(dry65_pk_balance_text($acc)); ?><?php if (!empty($acc->reward_used_at)) echo ' &middot; tretman iskorišćen'; ?></div>
+          <?php if (isset($_GET['mail'])): // uspešno slanje ide na „hvala" ekran iznad ?>
+            <div style="margin-top:8px;font-size:13px;color:#a00;">Email nije poslat (proveri adresu).</div>
           <?php endif; ?>
 
           <div style="width:210px;height:210px;margin:16px auto 8px;background:#fff;border:1px solid var(--sage-line,#eee);border-radius:14px;padding:12px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;">
@@ -2861,6 +3038,15 @@ add_action('template_redirect', function () {
                   <option value="<?php echo esc_attr($k); ?>"<?php echo $k === 'signature' ? ' selected' : ''; ?>><?php echo esc_html($p['name'] . ' — ' . $p['sessions'] . ' (' . $p['reward'] . ')'); ?></option>
                   <?php endforeach; ?>
                 </select></label></p>
+              <style>
+                .kasa-sw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding:12px 14px;border-radius:12px;background:#f7f3ee;font-size:15px;color:var(--ink,#2a201a);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+                .kasa-sw input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:50px;height:30px;margin:0;border:0;border-radius:999px;background:#cfc8c0;cursor:pointer;transition:background .15s;}
+                .kasa-sw input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.25);transition:transform .15s;}
+                .kasa-sw input:checked{background:#1f7a4d;}
+                .kasa-sw input:checked::after{transform:translateX(20px);}
+              </style>
+              <label class="kasa-sw">Iskorišćeno feniranje <input type="checkbox" role="switch" name="used_fen" value="1" autocomplete="off"></label>
+              <label class="kasa-sw">Iskorišćen tretman <input type="checkbox" role="switch" name="used_bonus" value="1" autocomplete="off"></label>
             </div>
             <div id="kasa-vaucer" style="display:none;">
               <p style="margin:0 0 10px;"><label style="font-size:13px;color:#555;">Iznos (din)<br>
@@ -2890,7 +3076,7 @@ add_action('template_redirect', function () {
           btnNew=document.getElementById('kasa-btn-new'), btnExist=document.getElementById('kasa-btn-exist'),
           backEl=document.getElementById('kasa-back'), modeLabel=document.getElementById('kasa-mode-label'),
           nameInput=document.getElementById('kasa-name'), liveWrap=document.getElementById('kasa-live-wrap');
-      function showChoice(){ if(choiceEl) choiceEl.style.display=''; if(formEl) formEl.style.display='none'; }
+      function showChoice(){ if(choiceEl) choiceEl.style.display=''; if(formEl) formEl.style.display='none'; [].forEach.call(document.querySelectorAll('.kasa-sw input'),function(i){ i.checked=false; }); }
       function showForm(){ pinHidden.value=WP; if(nameEl) nameEl.textContent=WN||'Radnica'; box.style.display=''; gate.style.display='none'; if(liveWrap) liveWrap.style.display='none'; showChoice(); }
       function showGate(){ gate.style.display=''; box.style.display='none'; if(liveWrap) liveWrap.style.display='block'; setTimeout(function(){try{pinIn.focus();}catch(e){}},60); }
       function decide(){ if(!HAS_STAFF){ showForm(); return; } if(WP){ showForm(); } else { showGate(); } }

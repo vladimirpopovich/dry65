@@ -577,6 +577,45 @@ function dry65_b2b_spend($employee, $staff_name = '', $source = '', $amount = 0)
     return ['ok' => true, 'balance' => $new];
 }
 
+/* ---- Skener (/skener): B2B kartica bez WP prijave. PIN je već proveren u dry65_pk_scan_ajax. ---- */
+function dry65_b2b_scan_state($employee, $co) {
+    $type = dry65_b2b_type($co);
+    $sum  = dry65_b2b_card_summary($employee, $co);
+    $blocked = '';
+    if ($co->status !== 'active')                                     $blocked = 'Saradnja sa ' . $co->name . ' je pauzirana.';
+    elseif ($type === 'vauceri' && (int) $employee->balance <= 0)     $blocked = 'Vaučer je potrošen.';
+    elseif ($type === 'mesecni-paket' && (int) $co->balance <= 0)     $blocked = 'Nema preostalih feniranja za ' . $co->name . ' ovog meseca.';
+    return [
+        'code'    => $employee->code,
+        'name'    => $employee->name,
+        'type'    => 'b2b',
+        'model'   => $type,
+        'plan'    => 'B2B · ' . $co->name,
+        'balance' => (int) ($type === 'vauceri' ? $employee->balance : $co->balance),
+        'text'    => $sum['label'] . ': ' . $sum['value'],
+        'info'    => $type === 'sufinansiranje'
+            ? $co->name . ' plaća ' . dry65_b2b_din($co->company_amount) . '. Naplati razliku do cene usluge.'
+            : ($type === 'mesecni-paket' ? 'Obnova fonda: ' . $sum['info_b'] : ''),
+        'blocked' => $blocked,
+    ];
+}
+
+/* Traženje ili skidanje po B2B kodu. Uvek šalje JSON i prekida zahtev. */
+function dry65_b2b_scan_respond($code, $mode, $worker) {
+    $employee = dry65_b2b_employee_by_code($code);
+    $co       = $employee ? dry65_b2b_get($employee->company_id) : null;
+    if (!$employee || !$co) wp_send_json_error(['msg' => 'Kartica nije pronađena.'], 404);
+    if (dry65_b2b_employee_removed($employee)) wp_send_json_error(['msg' => 'Kartica više ne važi.'], 410);
+
+    if ($mode === 'spend') {
+        $res = dry65_b2b_spend($employee, $worker, 'skener', (int) ($_POST['amount'] ?? 0));
+        $employee = dry65_b2b_employee_get($employee->id); // sveže stanje
+        $co       = dry65_b2b_get($co->id);
+        if (!$res['ok']) wp_send_json_error(['msg' => $res['msg'], 'state' => dry65_b2b_scan_state($employee, $co)], 400);
+    }
+    wp_send_json_success(dry65_b2b_scan_state($employee, $co));
+}
+
 /* Poništi grešku (admin). Vrati stanje, klampuje u [0..initial], ostavlja trag. */
 function dry65_b2b_undo($txn_id) {
     global $wpdb;
