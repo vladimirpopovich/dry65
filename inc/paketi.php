@@ -653,20 +653,18 @@ function dry65_pk_device_remember() {
     ]);
 }
 
-/* Sken QR koda kamerom telefona otvara karticu, ne /skener. Radnica (neulogovana) otuda prelazi
-   na /skener, gde PIN otključava istu karticu. */
+/* Dva odvojena toka:
+   - KLIJENT dobija link /kartica/{kod} (mejl, /kasa): vidi samo svoju karticu.
+   - QR KOD (na kartici, u Wallet-u) vodi na /skener/?kod=…: kamera otvara unos PIN-a. */
 function dry65_pk_staff_scan_url($code) {
     return add_query_arg('kod', rawurlencode((string) $code), home_url('/skener/'));
 }
-/* Poznat salonski uređaj (PIN je na njemu već unet) ide pravo na PIN. Gost nema taj kolačić. */
+/* Prelaz: već instalirane Wallet kartice još nose stari QR (link kartice). Salonski uređaj
+   (PIN je na njemu već unet) sa takvog QR-a ide na PIN. Gost nema taj kolačić. */
 function dry65_pk_maybe_staff_redirect($code) {
     if (current_user_can(DRY65_PK_CAP) || dry65_pk_device_id() === '') return;
     wp_safe_redirect(dry65_pk_staff_scan_url($code));
     exit;
-}
-/* Diskretan ulaz za radnicu na uređaju koji još nije „poznat". Bez PIN-a ne otključava ništa. */
-function dry65_pk_staff_link($code) {
-    return '<p style="text-align:center;margin:18px 0 0;"><a href="' . esc_url(dry65_pk_staff_scan_url($code)) . '" rel="nofollow" style="font-size:13px;color:#8a7f76;text-decoration:none;">Osoblje</a></p>';
 }
 
 /* Proveri PIN uz limit. Vraća ['name'=>ime] ili ['name'=>'', 'msg'=>.., 'status'=>..].
@@ -1157,8 +1155,8 @@ function dry65_pk_admin_detail($id) {
           <h2 style="margin-top:0;font-size:16px;">Kartica gosta (link za gledanje)</h2>
           <p style="color:#666;font-size:12.5px;margin-top:0;">Pošalji gostu ovaj link ili stavi QR na karticu. Samo za gledanje — gost ne može da menja.</p>
           <code style="display:block;background:#f0f0f1;padding:10px 12px;border-radius:6px;user-select:all;font-size:13px;word-break:break-all;"><?php echo esc_html($url); ?></code>
-          <div style="margin-top:12px;width:150px;"><?php echo dry65_pk_qr_html($url, 4); ?></div>
-          <p style="color:#666;font-size:12px;margin-top:6px;">QR za štampu na kartici / wallet. Osoblje ga skenira (ulogovano), otvara karticu i skida feniranje ili, za vaučer, unosi iznos.</p>
+          <div style="margin-top:12px;width:150px;"><?php echo dry65_pk_qr_html(dry65_pk_staff_scan_url($acc->code), 4); ?></div>
+          <p style="color:#666;font-size:12px;margin-top:6px;">QR za štampu na kartici. Osoblje ga skenira kamerom, unosi PIN i skida feniranje ili, za vaučer, unosi iznos. Gostu šalji link iznad, ne QR.</p>
           <p style="margin-top:8px;"><a class="button" href="<?php echo esc_url($url); ?>" target="_blank" rel="noopener">Otvori karticu ↗</a></p>
 
           <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:14px;border-top:1px solid #eee;padding-top:12px;">
@@ -1702,7 +1700,7 @@ add_action('template_redirect', function () {
               <div style="font-family:'Cormorant Garamond',Cormorant,Georgia,serif;font-weight:600;font-size:clamp(30px,7.5vw,42px);line-height:1.04;margin-top:4px;"><?php echo esc_html($acc->name); ?></div>
 
               <div style="width:clamp(150px,44vw,178px);aspect-ratio:1;margin:clamp(20px,5vw,28px) auto;background:#fff;border-radius:20px;padding:14px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;">
-                <?php echo dry65_pk_qr_html($card_url, 5); ?>
+                <?php echo dry65_pk_qr_html(dry65_pk_staff_scan_url($acc->code), 5); // QR je za osoblje: otvara PIN ?>
               </div>
 
               <?php if ($is_paket): ?>
@@ -1816,7 +1814,6 @@ add_action('template_redirect', function () {
             </div>
             <?php endif; ?>
             <p class="muted" style="text-align:center;margin:14px 0 0;font-size:13px;">Pokaži ovu karticu osoblju u salonu.</p>
-            <?php echo dry65_pk_staff_link($acc->code); ?>
             <?php endif; ?>
 
             <p class="muted" style="text-align:center;margin-top:22px;font-size:14px;">Dry65, West 65, Novi Beograd.</p>
@@ -1901,6 +1898,8 @@ function dry65_pk_scan_ajax() {
     $worker = $pin['name'];
     $mode = sanitize_key($_POST['mode'] ?? 'lookup');
     $code = sanitize_text_field(wp_unslash($_POST['code'] ?? ''));
+    // QR za osoblje je /skener/?kod={kod}; stari QR-ovi su linkovi kartica (ispod).
+    if (preg_match('~/skener/?\?(?:[^#\s]*&)?kod=([A-Za-z0-9]+)~', $code, $m)) $code = $m[1];
     // B2B QR je /b2b/{firma}/{kod}.
     if (preg_match('~/b2b/[^/]+/([^/?#\s]+)~', $code, $m)) dry65_b2b_scan_respond($m[1], $mode, $worker);
     // QR sadrži ceo URL /kartica/{kod} — izvuci kod; ručni unos je već sam kod.

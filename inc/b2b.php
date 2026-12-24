@@ -714,7 +714,6 @@ function dry65_b2b_wallet_google_object_id($employee) {
     return DRY65_GW_ISSUER_ID . '.' . DRY65_GW_CLASS . '-be' . (int) $employee->id;
 }
 function dry65_b2b_wallet_google_object($employee, $co) {
-    $card_url = dry65_b2b_card_url($employee->code, $co->name);
     $hero_url = dry65_b2b_ensure_hero($co);
     $sum      = dry65_b2b_card_summary($employee, $co);
     $obj = [
@@ -724,7 +723,7 @@ function dry65_b2b_wallet_google_object($employee, $co) {
         'accountName'        => $employee->name,
         'accountId'          => $employee->code,
         'hexBackgroundColor' => $hero_url ? '#FFFFFF' : '#33302c',
-        'barcode'            => ['type' => 'QR_CODE', 'value' => $card_url, 'alternateText' => $employee->code],
+        'barcode'            => ['type' => 'QR_CODE', 'value' => dry65_pk_staff_scan_url($employee->code), 'alternateText' => $employee->code],
         'loyaltyPoints'      => ['label' => $sum['label'], 'balance' => ['string' => $sum['value']]],
         'textModulesData'    => [[
             'id' => 'obnova', 'header' => $sum['info_h'], 'body' => $sum['info_b'],
@@ -775,6 +774,7 @@ function dry65_b2b_wallet_google_patch($employee, $co) {
         'state'              => dry65_b2b_employee_removed($employee) ? 'EXPIRED' : 'ACTIVE',
         'accountName'        => $employee->name,
         'hexBackgroundColor' => $hero_url ? '#FFFFFF' : '#33302c',
+        'barcode'            => ['type' => 'QR_CODE', 'value' => dry65_pk_staff_scan_url($employee->code), 'alternateText' => $employee->code],
         'loyaltyPoints'      => ['label' => $sum['label'], 'balance' => ['string' => $sum['value']]],
         'textModulesData'    => [[ 'id' => 'obnova', 'header' => $sum['info_h'], 'body' => $sum['info_b'] ]],
     ];
@@ -822,7 +822,7 @@ function dry65_b2b_wallet_apple_passjson($employee, $co) {
         'webServiceURL'       => home_url('/wp-json/dry65aw'),
         'authenticationToken' => dry65_wallet_apple_authtoken_for_serial($serial),
         'barcodes'            => [[
-            'format' => 'PKBarcodeFormatQR', 'message' => $card_url,
+            'format' => 'PKBarcodeFormatQR', 'message' => dry65_pk_staff_scan_url($employee->code),
             'messageEncoding' => 'iso-8859-1', 'altText' => (string) $employee->code,
         ]],
         'storeCard' => [
@@ -1067,7 +1067,7 @@ add_action('template_redirect', function () {
               </div>
               <div style="padding:clamp(20px,5vw,28px) clamp(20px,5vw,30px) clamp(26px,6vw,38px);">
               <div style="width:clamp(150px,44vw,178px);aspect-ratio:1;margin:0 auto;background:#fff;border:1px solid #eee;border-radius:20px;padding:14px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;">
-                <?php echo dry65_pk_qr_html($card_url, 5); ?>
+                <?php echo dry65_pk_qr_html(dry65_pk_staff_scan_url($employee->code), 5); // QR je za osoblje: otvara PIN ?>
               </div>
 
               <?php if ($can_staff): ?>
@@ -1117,7 +1117,6 @@ add_action('template_redirect', function () {
             </div>
             <?php endif; ?>
             <p class="muted" style="text-align:center;margin:14px 0 0;font-size:13px;">Pokaži ovu karticu osoblju u salonu.</p>
-            <?php echo dry65_pk_staff_link($employee->code); ?>
             <?php endif; ?>
 
             <p class="muted" style="text-align:center;margin-top:22px;font-size:14px;">Dry65, West 65, Novi Beograd.</p>

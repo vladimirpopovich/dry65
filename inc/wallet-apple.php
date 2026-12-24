@@ -113,7 +113,7 @@ function dry65_wallet_apple_passjson($acc) {
         'authenticationToken' => dry65_wallet_apple_authtoken_for_serial($serial),
         'barcodes'            => [[
             'format'          => 'PKBarcodeFormatQR',
-            'message'         => $card_url,
+            'message'         => dry65_pk_staff_scan_url($acc->code), // QR je za osoblje: otvara PIN
             'messageEncoding' => 'iso-8859-1',
             'altText'         => (string) $acc->code,
         ]],

@@ -161,8 +161,6 @@ function dry65_wallet_voucher_spends_text($acc, $limit = 5) {
 /* Definicija Loyalty OBJEKTA za konkretan nalog (pečati + QR). */
 function dry65_wallet_google_object($acc) {
     $bg        = dry65_wallet_bg($acc);
-    $card_url  = dry65_pk_card_url($acc->code);
-
     $obj = [
         'id'                 => dry65_wallet_google_object_id($acc),
         'classId'            => dry65_wallet_google_class_id(),
@@ -172,7 +170,7 @@ function dry65_wallet_google_object($acc) {
         'hexBackgroundColor' => $bg,
         'barcode'            => [
             'type'         => 'QR_CODE',
-            'value'        => $card_url,
+            'value'        => dry65_pk_staff_scan_url($acc->code), // QR je za osoblje: otvara PIN
             'alternateText'=> $acc->code,
         ],
     ];
