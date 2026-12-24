@@ -1990,7 +1990,7 @@ add_action('template_redirect', function () {
 
           <!-- Traka: ko je prijavljen -->
           <div id="pk-worker-bar" style="display:none;justify-content:center;align-items:baseline;gap:8px;margin:4px auto 20px;font-size:20px;">
-            <span>Radnica: <strong id="pk-worker-name" style="font-size:28px;"></strong></span>
+            <strong id="pk-worker-name" style="font-size:28px;"></strong>
           </div>
 
           <div id="pk-scan-box" style="max-width:360px;margin:0 auto;">
@@ -2036,17 +2036,13 @@ add_action('template_redirect', function () {
             </div>
           </div>
 
-          <!-- Uspeh posle skidanja -->
-          <div id="pk-success" role="dialog" aria-modal="true" aria-labelledby="pk-success-title" style="display:none;position:fixed;inset:0;z-index:9999;background:var(--paper,#faf6f0);align-items:center;justify-content:center;padding:28px 22px calc(28px + env(safe-area-inset-bottom));">
-            <div style="width:100%;max-width:360px;text-align:center;color:#111C1D;">
-              <div style="width:88px;height:88px;border-radius:50%;background:#1f7a4d;color:#fff;font-size:46px;line-height:88px;margin:0 auto 22px;">✓</div>
-              <h2 id="pk-success-title" class="display" style="font-size:clamp(30px,8vw,38px);text-transform:none;margin:0 0 14px;"></h2>
-              <p id="pk-success-name" style="margin:0;font-size:19px;font-weight:600;"></p>
-              <p id="pk-success-text" style="margin:6px 0 30px;font-size:16px;color:#6b625c;"></p>
-              <button type="button" id="pk-success-ok" style="display:block;width:100%;cursor:pointer;border:0;border-radius:999px;padding:17px;font-size:18px;font-weight:600;background:#1f7a4d;color:#fff;">U redu</button>
-            </div>
-          </div>
 
+
+          <!-- Posle odjave: nema kartice pa nema ni PIN-a -->
+          <div id="pk-out" style="display:none;text-align:center;padding:40px 8px;">
+            <p class="display" style="font-size:30px;margin:0 0 10px;">Odjavljeni ste</p>
+            <p class="muted" style="margin:0;font-size:16px;">Za sledeću gošću skeniraj karticu kamerom telefona.</p>
+          </div>
 
           <button type="button" id="pk-worker-end" style="display:none;width:100%;cursor:pointer;border:0;border-radius:999px;padding:18px;margin-top:28px;font-size:19px;font-weight:600;background:var(--ink,#2a201a);color:#fff;">Izloguj se</button>
         </div>
@@ -2169,16 +2165,6 @@ add_action('template_redirect', function () {
       cfBox.addEventListener('click', function(e){ if(e.target===cfBox) closeConfirm(); });
       document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeConfirm(); });
 
-      var okBox=document.getElementById('pk-success');
-      function showSuccess(state, act){
-        document.getElementById('pk-success-title').textContent= act==='iznos' ? 'Uspešno ste skinuli iznos' : 'Uspešno ste dodali pečate';
-        document.getElementById('pk-success-name').textContent=state.name;
-        document.getElementById('pk-success-text').textContent=state.text;
-        okBox.style.display='flex';
-      }
-      function closeSuccess(){ okBox.style.display='none'; }
-      document.getElementById('pk-success-ok').addEventListener('click', closeSuccess);
-
       function needPin(res){
         if(!(res.j && res.j.data && res.j.data.need_pin)) return false;
         clearWorker(); pinStatus.textContent=res.j.data.msg||'Prijavi se PIN-om.'; showGate(); return true;
@@ -2190,7 +2176,6 @@ add_action('template_redirect', function () {
         post('spend', current.code, act, extra).then(function(res){
           if(res.j && res.j.success){
             renderPunch(res.j.data);
-            showSuccess(res.j.data, act);
             if(res.j.data.type==='b2b') resHint.textContent=res.j.data.model==='sufinansiranje'?'Feniranje zabeleženo.':'Skinuto.';
           }
           else if(needPin(res)){}
@@ -2269,7 +2254,7 @@ add_action('template_redirect', function () {
         ).then(function(){
           clearTimeout(watchdog);
           starting=false; scanning=true;
-          if(pinGate.style.display!=='none'){ stopCamera(); return; } // PIN odbijen dok se kamera palila
+          if(loggedOut || pinGate.style.display!=='none'){ stopCamera(); return; } // odjava ili PIN odbijen dok se kamera palila
           showStatus('Skeniram… uperi u QR');
           if(hintTimer)clearTimeout(hintTimer);
           hintTimer=setTimeout(function(){ if(scanning) showStatus('Ako ne čita: priđi bliže i dobro osvetli QR.'); },8000);
@@ -2299,7 +2284,7 @@ add_action('template_redirect', function () {
       }
       function clearWorker(){ WORKER_PIN=''; WORKER_NAME=''; }
       function showGate(){
-        closeConfirm(); closeSuccess(); viaPhone=false;
+        closeConfirm(); viaPhone=false;
         pinGate.style.display=''; pkTitle.style.display='';
         workerBar.style.display='none'; workerEnd.style.display='none';
         box.style.display='none'; statusEl.style.display='none'; startBtn.style.display='none';
@@ -2346,7 +2331,12 @@ add_action('template_redirect', function () {
       }
       pinGo.addEventListener('click', pinSubmit);
       pinInput.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); pinSubmit(); } });
-      workerEnd.addEventListener('click', function(){ clearWorker(); showGate(); });
+      var outBox=document.getElementById('pk-out'), loggedOut=false;
+      workerEnd.addEventListener('click', function(){
+        loggedOut=true; clearWorker(); current=null; START_CODE=''; closeConfirm(); stopCamera();
+        [pinGate, pkTitle, workerBar, workerEnd, box, statusEl, startBtn, result].forEach(function(el){ el.style.display='none'; });
+        outBox.style.display='';
+      });
 
       // Init: uvek PIN kapija.
       showGate();
