@@ -1996,9 +1996,6 @@ add_action('template_redirect', function () {
           </div>
 
           <p id="pk-scan-status" class="muted" style="text-align:center;margin:14px 0;font-size:14px;">Pokrećem kameru…</p>
-          <p style="text-align:center;margin:0 0 8px;">
-            <button id="pk-scan-start" class="button" style="display:none;cursor:pointer;">Uključi kameru</button>
-          </p>
           <p style="text-align:center;margin:0 0 18px;"><a href="<?php echo esc_url(home_url('/kasa/')); ?>" style="font-size:14px;">+ Nova kartica / nov gost →</a></p>
 
           <!-- Rezultat: punch-kartica (tap krug = pečat) -->
@@ -2018,11 +2015,11 @@ add_action('template_redirect', function () {
             <h2 id="pk-res-name" class="display" style="font-size:24px;margin:4px 0 16px;"></h2>
             <div id="pk-res-punch"></div>
             <p id="pk-res-hint" style="margin:14px 0 0;font-size:13px;color:var(--muted);"></p>
-            <div style="margin-top:16px;">
-              <button id="pk-cancel" class="button" style="cursor:pointer;">Otkaži</button>
-              <button id="pk-next" style="cursor:pointer;border:0;border-radius:999px;padding:11px 26px;font-size:15px;font-weight:600;background:#1f7a4d;color:#fff;margin-left:8px;">Sledeći gost →</button>
-            </div>
           </div>
+
+          <p style="text-align:center;margin:14px 0 8px;">
+            <button id="pk-scan-start" class="button" style="display:none;cursor:pointer;">Uključi kameru</button>
+          </p>
 
           <!-- Potvrda pre svakog skidanja -->
           <div id="pk-confirm" role="dialog" aria-modal="true" aria-labelledby="pk-confirm-title" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(17,28,29,0.55);align-items:flex-end;justify-content:center;">
@@ -2067,10 +2064,10 @@ add_action('template_redirect', function () {
           result=document.getElementById('pk-scan-result'),
           resPlan=document.getElementById('pk-res-plan'), resName=document.getElementById('pk-res-name'),
           resPunch=document.getElementById('pk-res-punch'), resHint=document.getElementById('pk-res-hint'),
-          cancelBtn=document.getElementById('pk-cancel'), nextBtn=document.getElementById('pk-next'),
           manualCode=document.getElementById('pk-manual-code'), manualGo=document.getElementById('pk-manual-go');
       var STAMP_URL=<?php echo wp_json_encode(dry65_pk_stamp_url()); ?>;
 
+      var viaPhone=false; // kartica otvorena kamerom telefona
       var scanning=false, current=null, hintTimer=null, html5qr=null, starting=false;
 
       function post(mode, code, act, extra){
@@ -2093,6 +2090,7 @@ add_action('template_redirect', function () {
         current=state;
         box.style.display='none'; statusEl.style.display='none'; startBtn.style.display='none';
         result.style.display='';
+        if(!viaPhone){ startBtn.textContent='Skeniraj'; startBtn.style.display=''; }
         resPlan.textContent=state.plan;
         resName.textContent=state.name;
         if(state.type==='b2b'){ renderB2b(state); return; }
@@ -2117,11 +2115,11 @@ add_action('template_redirect', function () {
         if(state.reward){
           var bon=!!state.reward_used, dib=bon||lock;
           h+='<span class="pk-plus">+</span>';
-          h+='<button type="button" class="pk-dot pk-bonus'+(bon?' on':'')+'" data-act="tretman"'+(dib?' disabled':'')+' title="'+escapeHtml(state.reward)+'"><img src="'+state.bonus_icon+'" alt="" style="max-width:64%;max-height:64%;'+(bon?'opacity:.5;':'')+'"></button>';
+          h+='<button type="button" class="pk-dot pk-bonus'+(bon?' on':'')+'" data-act="tretman"'+(dib?' disabled':'')+' title="'+escapeHtml(state.reward)+'">'+(bon?stampImg():'<img src="'+state.bonus_icon+'" alt="" style="max-width:64%;max-height:64%;">')+'</button>';
         }
         resPunch.innerHTML=h;
         if(lock) resHint.textContent='Kartica je istekla — skidanje onemogućeno.';
-        else if(state.balance<=0 && (!state.reward||state.reward_used)) resHint.textContent='Sve iskorišćeno. Klikni „Sledeći gost →".';
+        else if(state.balance<=0 && (!state.reward||state.reward_used)) resHint.textContent='Sve iskorišćeno.';
         else resHint.textContent='Klik na krug će poništiti jedno feniranje, klik na tretman će poništiti tretman.';
       }
 
@@ -2218,15 +2216,12 @@ add_action('template_redirect', function () {
       function flash(msg){ showStatus(msg); if(flashTimer)clearTimeout(flashTimer); flashTimer=setTimeout(function(){ if(scanning)showStatus('Skeniram…'); },2500); }
 
       function resume(){
-        current=null;
+        current=null; viaPhone=false;
         result.style.display='none';
         box.style.display='';
         statusEl.style.display='';
         startCamera();
       }
-      cancelBtn.addEventListener('click', resume);
-      nextBtn.addEventListener('click', resume);
-
       manualGo.addEventListener('click', function(){
         var c=(manualCode.value||'').trim(); if(!c) return;
         scanning=false; stopCamera(); lookup(c);
@@ -2242,7 +2237,7 @@ add_action('template_redirect', function () {
       }
 
       function startCamera(){
-        startBtn.style.display='none';
+        startBtn.style.display='none'; startBtn.textContent='Uključi kameru';
         if(!window.Html5Qrcode){ showStatus('Čitač nije učitan — koristi ručni unos.'); startBtn.style.display=''; return; }
         if(scanning || starting) return;
         starting=true;
@@ -2278,7 +2273,7 @@ add_action('template_redirect', function () {
           showStatus(m); startBtn.style.display='';
         });
       }
-      startBtn.addEventListener('click', startCamera);
+      startBtn.addEventListener('click', resume);
 
       function stopCamera(){
         scanning=false;
@@ -2293,7 +2288,7 @@ add_action('template_redirect', function () {
       }
       function clearWorker(){ WORKER_PIN=''; WORKER_NAME=''; }
       function showGate(){
-        closeConfirm();
+        closeConfirm(); viaPhone=false;
         pinGate.style.display='';
         workerBar.style.display='none';
         box.style.display='none'; statusEl.style.display='none'; startBtn.style.display='none';
@@ -2323,7 +2318,7 @@ add_action('template_redirect', function () {
             WORKER_PIN=p; WORKER_NAME=j.data.name;
             pinStatus.textContent=''; workerBar.style.display='flex'; workerName.textContent=WORKER_NAME;
             if(START_CODE){
-              var c=START_CODE; START_CODE='';
+              var c=START_CODE; START_CODE=''; viaPhone=true;
               pinGate.style.display='none'; statusEl.style.display=''; if(manualWrap) manualWrap.style.display='';
               lookup(c);
             }
