@@ -1018,6 +1018,7 @@ add_action('template_redirect', function () {
     status_header(($employee && $co) ? 200 : 404);
     nocache_headers();
     do_action('litespeed_control_set_nocache', 'dry65 b2b kartica');
+    if ($employee && $co) dry65_pk_maybe_staff_redirect($employee->code);
     add_filter('wp_robots', 'wp_robots_no_robots');
     add_filter('show_admin_bar', '__return_false');
     dry65_pk_bare_head();
@@ -1116,6 +1117,7 @@ add_action('template_redirect', function () {
             </div>
             <?php endif; ?>
             <p class="muted" style="text-align:center;margin:14px 0 0;font-size:13px;">Pokaži ovu karticu osoblju u salonu.</p>
+            <?php echo dry65_pk_staff_link($employee->code); ?>
             <?php endif; ?>
 
             <p class="muted" style="text-align:center;margin-top:22px;font-size:14px;">Dry65, West 65, Novi Beograd.</p>

@@ -653,6 +653,22 @@ function dry65_pk_device_remember() {
     ]);
 }
 
+/* Sken QR koda kamerom telefona otvara karticu, ne /skener. Radnica (neulogovana) otuda prelazi
+   na /skener, gde PIN otključava istu karticu. */
+function dry65_pk_staff_scan_url($code) {
+    return add_query_arg('kod', rawurlencode((string) $code), home_url('/skener/'));
+}
+/* Poznat salonski uređaj (PIN je na njemu već unet) ide pravo na PIN. Gost nema taj kolačić. */
+function dry65_pk_maybe_staff_redirect($code) {
+    if (current_user_can(DRY65_PK_CAP) || dry65_pk_device_id() === '') return;
+    wp_safe_redirect(dry65_pk_staff_scan_url($code));
+    exit;
+}
+/* Diskretan ulaz za radnicu na uređaju koji još nije „poznat". Bez PIN-a ne otključava ništa. */
+function dry65_pk_staff_link($code) {
+    return '<p style="text-align:center;margin:18px 0 0;"><a href="' . esc_url(dry65_pk_staff_scan_url($code)) . '" rel="nofollow" style="font-size:13px;color:#8a7f76;text-decoration:none;">Osoblje</a></p>';
+}
+
 /* Proveri PIN uz limit. Vraća ['name'=>ime] ili ['name'=>'', 'msg'=>.., 'status'=>..].
    Poruke namerno sadrže „PIN" (tako ih prepoznaje JS na karticama). */
 function dry65_pk_pin_check($pin) {
@@ -1638,6 +1654,7 @@ add_action('template_redirect', function () {
     status_header($acc ? 200 : 404);
     nocache_headers();
     do_action('litespeed_control_set_nocache', 'dry65 privatna kartica');
+    if ($acc) dry65_pk_maybe_staff_redirect($acc->code);
     add_filter('wp_robots', 'wp_robots_no_robots'); // privatna kartica — ne indeksiraj
     add_filter('show_admin_bar', '__return_false');
     dry65_pk_bare_head();
@@ -1798,6 +1815,7 @@ add_action('template_redirect', function () {
             </div>
             <?php endif; ?>
             <p class="muted" style="text-align:center;margin:14px 0 0;font-size:13px;">Pokaži ovu karticu osoblju u salonu.</p>
+            <?php echo dry65_pk_staff_link($acc->code); ?>
             <?php endif; ?>
 
             <p class="muted" style="text-align:center;margin-top:22px;font-size:14px;">Dry65, West 65, Novi Beograd.</p>
@@ -2036,6 +2054,8 @@ add_action('template_redirect', function () {
     <script>
     (function(){
       var AJAX=<?php echo wp_json_encode($ajax); ?>, HAS_STAFF=<?php echo dry65_pk_staff_all() ? 'true' : 'false'; ?>;
+      <?php $start = preg_replace('/[^A-Za-z0-9]/', '', (string) wp_unslash(is_string($_GET['kod'] ?? null) ? $_GET['kod'] : '')); ?>
+      var START_CODE=<?php echo wp_json_encode(substr($start, 0, 20)); ?>; // kartica otvorena kamerom telefona
       var pinGate=document.getElementById('pk-pin-gate'), pinInput=document.getElementById('pk-pin-input'),
           pinStatus=document.getElementById('pk-pin-status'), pinGo=document.getElementById('pk-pin-go'),
           workerBar=document.getElementById('pk-worker-bar'), workerName=document.getElementById('pk-worker-name'),
@@ -2071,7 +2091,7 @@ add_action('template_redirect', function () {
 
       function renderPunch(state){
         current=state;
-        box.style.display='none';
+        box.style.display='none'; statusEl.style.display='none'; startBtn.style.display='none';
         result.style.display='';
         resPlan.textContent=state.plan;
         resName.textContent=state.name;
@@ -2285,19 +2305,28 @@ add_action('template_redirect', function () {
       function pinSubmit(){
         var p=(pinInput.value||'').replace(/\D/g,'');
         if(p.length<4){ pinStatus.textContent='Unesi 4 cifre.'; return; }
-        pinGo.disabled=true; pinStatus.textContent='Palim kameru…';
-        // Kameru palimo ODMAH u okviru ovog tapa (iPhone traži gesture). PIN proveravamo u pozadini.
-        pinGate.style.display='none'; workerBar.style.display='none';
-        box.style.display=''; statusEl.style.display='';
-        if(manualWrap) manualWrap.style.display='';
-        WORKER_PIN=p; // ako kamera pročita QR pre odgovora, zahtev već nosi PIN (server ga proverava)
-        startCamera();
+        pinGo.disabled=true;
+        if(START_CODE){ pinStatus.textContent='Proveravam…'; } // kartica je već poznata, kamera ne treba
+        else {
+          pinStatus.textContent='Palim kameru…';
+          // Kameru palimo ODMAH u okviru ovog tapa (iPhone traži gesture). PIN proveravamo u pozadini.
+          pinGate.style.display='none'; workerBar.style.display='none';
+          box.style.display=''; statusEl.style.display='';
+          if(manualWrap) manualWrap.style.display='';
+          WORKER_PIN=p; // ako kamera pročita QR pre odgovora, zahtev već nosi PIN (server ga proverava)
+          startCamera();
+        }
         var fd=new FormData(); fd.append('action','dry65_pk_pin'); fd.append('pin',p);
         fetch(AJAX,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
           pinGo.disabled=false;
           if(j && j.success){
             WORKER_PIN=p; WORKER_NAME=j.data.name;
             pinStatus.textContent=''; workerBar.style.display='flex'; workerName.textContent=WORKER_NAME;
+            if(START_CODE){
+              var c=START_CODE; START_CODE='';
+              pinGate.style.display='none'; statusEl.style.display=''; if(manualWrap) manualWrap.style.display='';
+              lookup(c);
+            }
           } else {
             clearWorker();
             pinStatus.textContent=(j&&j.data&&j.data.msg)||'Pogrešan PIN.'; pinInput.value='';
