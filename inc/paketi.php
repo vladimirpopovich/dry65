@@ -918,7 +918,7 @@ function dry65_pk_staff_page() {
     ?>
     <div class="wrap">
       <h1>Radnice</h1>
-      <p style="max-width:640px;color:#555;">Svaka radnica ima svoj 4-cifreni PIN. Na strani <code>/skener</code> unese PIN da se zna KO skida pečate; kad završi, klikne „Završi" pa sledeća unese svoj. Na <code>/skener</code> nije potrebna prijava na sajt, PIN je jedina zaštita, zato ga radnice ne treba da dele.</p>
+      <p style="max-width:640px;color:#555;">Svaka radnica ima svoj 4-cifreni PIN. Na strani <code>/skener</code> unese PIN da se zna KO skida pečate; kad završi, klikne „Izloguj se" pa sledeća unese svoj. Na <code>/skener</code> nije potrebna prijava na sajt, PIN je jedina zaštita, zato ga radnice ne treba da dele.</p>
       <?php if (isset($_GET['added'])): ?><div class="notice notice-success is-dismissible"><p>Radnica dodata.</p></div><?php endif; ?>
       <?php if (isset($_GET['err'])): ?><div class="notice notice-error is-dismissible"><p>Nije dodato — ime je obavezno, PIN mora biti tačno 4 cifre i ne sme se poklapati sa postojećim.</p></div><?php endif; ?>
       <?php if (isset($_GET['deleted'])): ?><div class="notice notice-success is-dismissible"><p>Radnica obrisana.</p></div><?php endif; ?>
@@ -1715,7 +1715,8 @@ add_action('template_redirect', function () {
               $dot_empty = 'width:42px;height:42px;border-radius:50%;border:1.6px solid ' . $th['ring'] . ';background:transparent;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0;';
               $dot_full  = 'width:42px;height:42px;border-radius:50%;background:#fff;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;';
               $bonus_style = 'width:46px;height:46px;border-radius:50%;background:#fff;display:inline-flex;align-items:center;justify-content:center;position:relative;box-sizing:border-box;padding:9px;';
-              $bonus_img   = '<img src="' . esc_url(dry65_pk_bonus_icon_url($acc)) . '" alt="" style="max-width:100%;max-height:100%;' . (empty($acc->reward_used_at) ? '' : 'opacity:0.9;') . '">';
+              // Iskorišćen tretman (infuzija, maska, booster) dobija isti „dry" žig kao feniranje; kvačica ostaje.
+              $bonus_img   = '<img src="' . esc_url(empty($acc->reward_used_at) ? dry65_pk_bonus_icon_url($acc) : $stamp_url) . '" alt="" style="max-width:100%;max-height:100%;">';
               ?>
               <div style="display:flex;flex-wrap:wrap;gap:11px;justify-content:center;align-items:center;">
                 <?php if ($can_staff && $can_fen): ?>
@@ -1988,9 +1989,8 @@ add_action('template_redirect', function () {
           </div>
 
           <!-- Traka: ko je prijavljen -->
-          <div id="pk-worker-bar" style="display:none;justify-content:center;align-items:center;gap:12px;margin:0 auto 14px;font-size:14px;">
-            <span>Radnica: <strong id="pk-worker-name"></strong></span>
-            <button id="pk-worker-end" class="button" style="cursor:pointer;">Završi</button>
+          <div id="pk-worker-bar" style="display:none;justify-content:center;align-items:baseline;gap:8px;margin:4px auto 20px;font-size:20px;">
+            <span>Radnica: <strong id="pk-worker-name" style="font-size:28px;"></strong></span>
           </div>
 
           <div id="pk-scan-box" style="max-width:360px;margin:0 auto;">
@@ -2036,14 +2036,19 @@ add_action('template_redirect', function () {
             </div>
           </div>
 
-          <!-- Ručni unos (rezerva / test bez kamere) -->
-          <details id="pk-manual-wrap" style="margin-top:22px;">
-            <summary style="cursor:pointer;color:var(--muted);font-size:14px;">Ručni unos koda (ako kamera zakoči)</summary>
-            <div style="display:flex;gap:8px;margin-top:10px;">
-              <input id="pk-manual-code" type="text" placeholder="npr. testqr123" style="flex:1;padding:10px 12px;border:1px solid var(--sage-line,#ccc);border-radius:10px;">
-              <button id="pk-manual-go" class="button" style="cursor:pointer;">Traži</button>
+          <!-- Uspeh posle skidanja -->
+          <div id="pk-success" role="dialog" aria-modal="true" aria-labelledby="pk-success-title" style="display:none;position:fixed;inset:0;z-index:9999;background:var(--paper,#faf6f0);align-items:center;justify-content:center;padding:28px 22px calc(28px + env(safe-area-inset-bottom));">
+            <div style="width:100%;max-width:360px;text-align:center;color:#111C1D;">
+              <div style="width:88px;height:88px;border-radius:50%;background:#1f7a4d;color:#fff;font-size:46px;line-height:88px;margin:0 auto 22px;">✓</div>
+              <h2 id="pk-success-title" class="display" style="font-size:clamp(30px,8vw,38px);text-transform:none;margin:0 0 14px;"></h2>
+              <p id="pk-success-name" style="margin:0;font-size:19px;font-weight:600;"></p>
+              <p id="pk-success-text" style="margin:6px 0 30px;font-size:16px;color:#6b625c;"></p>
+              <button type="button" id="pk-success-ok" style="display:block;width:100%;cursor:pointer;border:0;border-radius:999px;padding:17px;font-size:18px;font-weight:600;background:#1f7a4d;color:#fff;">U redu</button>
             </div>
-          </details>
+          </div>
+
+
+          <button type="button" id="pk-worker-end" style="display:none;width:100%;cursor:pointer;border:0;border-radius:999px;padding:18px;margin-top:28px;font-size:19px;font-weight:600;background:var(--ink,#2a201a);color:#fff;">Izloguj se</button>
         </div>
       </section>
     </main>
@@ -2058,15 +2063,14 @@ add_action('template_redirect', function () {
       var pinGate=document.getElementById('pk-pin-gate'), pinInput=document.getElementById('pk-pin-input'),
           pinStatus=document.getElementById('pk-pin-status'), pinGo=document.getElementById('pk-pin-go'),
           workerBar=document.getElementById('pk-worker-bar'), workerName=document.getElementById('pk-worker-name'),
-          workerEnd=document.getElementById('pk-worker-end'), manualWrap=document.getElementById('pk-manual-wrap');
+          workerEnd=document.getElementById('pk-worker-end');
       var WORKER_PIN='', WORKER_NAME=''; // skener: uvek sveža prijava pri ulasku (ne pamti prethodnog)
       var statusEl=document.getElementById('pk-scan-status'),
           startBtn=document.getElementById('pk-scan-start'),
           box=document.getElementById('pk-scan-box'),
           result=document.getElementById('pk-scan-result'),
           resPlan=document.getElementById('pk-res-plan'), resName=document.getElementById('pk-res-name'),
-          resPunch=document.getElementById('pk-res-punch'), resHint=document.getElementById('pk-res-hint'),
-          manualCode=document.getElementById('pk-manual-code'), manualGo=document.getElementById('pk-manual-go');
+          resPunch=document.getElementById('pk-res-punch'), resHint=document.getElementById('pk-res-hint');
       var STAMP_URL=<?php echo wp_json_encode(dry65_pk_stamp_url()); ?>;
 
       var viaPhone=false; // kartica otvorena kamerom telefona
@@ -2165,6 +2169,16 @@ add_action('template_redirect', function () {
       cfBox.addEventListener('click', function(e){ if(e.target===cfBox) closeConfirm(); });
       document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeConfirm(); });
 
+      var okBox=document.getElementById('pk-success');
+      function showSuccess(state, act){
+        document.getElementById('pk-success-title').textContent= act==='iznos' ? 'Uspešno ste skinuli iznos' : 'Uspešno ste dodali pečate';
+        document.getElementById('pk-success-name').textContent=state.name;
+        document.getElementById('pk-success-text').textContent=state.text;
+        okBox.style.display='flex';
+      }
+      function closeSuccess(){ okBox.style.display='none'; }
+      document.getElementById('pk-success-ok').addEventListener('click', closeSuccess);
+
       function needPin(res){
         if(!(res.j && res.j.data && res.j.data.need_pin)) return false;
         clearWorker(); pinStatus.textContent=res.j.data.msg||'Prijavi se PIN-om.'; showGate(); return true;
@@ -2176,6 +2190,7 @@ add_action('template_redirect', function () {
         post('spend', current.code, act, extra).then(function(res){
           if(res.j && res.j.success){
             renderPunch(res.j.data);
+            showSuccess(res.j.data, act);
             if(res.j.data.type==='b2b') resHint.textContent=res.j.data.model==='sufinansiranje'?'Feniranje zabeleženo.':'Skinuto.';
           }
           else if(needPin(res)){}
@@ -2224,12 +2239,6 @@ add_action('template_redirect', function () {
         statusEl.style.display='';
         startCamera();
       }
-      manualGo.addEventListener('click', function(){
-        var c=(manualCode.value||'').trim(); if(!c) return;
-        scanning=false; stopCamera(); lookup(c);
-      });
-      manualCode.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); manualGo.click(); } });
-
       function found(data){
         if(!scanning) return;
         scanning=false;
@@ -2240,18 +2249,18 @@ add_action('template_redirect', function () {
 
       function startCamera(){
         startBtn.style.display='none'; startBtn.textContent='Uključi kameru';
-        if(!window.Html5Qrcode){ showStatus('Čitač nije učitan — koristi ručni unos.'); startBtn.style.display=''; return; }
+        if(!window.Html5Qrcode){ cameraFailed('Čitač nije učitan.'); return; }
+        if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ cameraFailed('Ovaj pregledač ne može da upali kameru.'); return; }
         if(scanning || starting) return;
         starting=true;
         showStatus('Pokrećem kameru…');
-        if(!html5qr){ try { html5qr=new Html5Qrcode('pk-reader', {verbose:false}); } catch(e){ starting=false; showStatus('Greška pri pokretanju kamere — koristi ručni unos.'); return; } }
+        if(!html5qr){ try { html5qr=new Html5Qrcode('pk-reader', {verbose:false}); } catch(e){ starting=false; cameraFailed('Greška pri pokretanju kamere.'); return; } }
         // Bez fiksnog qrbox-a: skeniraj veliki centralni deo kadra (bez aspectRatio da ne treperi).
         var cfg={ fps:10, qrbox:function(vw,vh){ var m=Math.floor(Math.min(vw,vh)*0.92); return {width:m,height:m}; } };
         var watchdog=setTimeout(function(){
           if(!starting) return;
           starting=false;
-          showStatus('Kamera ne odgovara na ovom pregledaču. Otvori /skener u Safari-ju, ili koristi ručni unos.');
-          startBtn.style.display='';
+          cameraFailed('Kamera ne odgovara na ovom pregledaču.');
           try { if(html5qr && typeof html5qr.stop==='function') html5qr.stop().catch(function(){}); } catch(e){}
         }, 9000);
         html5qr.start({facingMode:'environment', width:{ideal:1920}, height:{ideal:1080}}, cfg,
@@ -2263,16 +2272,16 @@ add_action('template_redirect', function () {
           if(pinGate.style.display!=='none'){ stopCamera(); return; } // PIN odbijen dok se kamera palila
           showStatus('Skeniram… uperi u QR');
           if(hintTimer)clearTimeout(hintTimer);
-          hintTimer=setTimeout(function(){ if(scanning) showStatus('Ako ne čita: priđi bliže, dobro osvetli QR, ili koristi ručni unos ispod.'); },8000);
+          hintTimer=setTimeout(function(){ if(scanning) showStatus('Ako ne čita: priđi bliže i dobro osvetli QR.'); },8000);
         }).catch(function(err){
           clearTimeout(watchdog);
           starting=false;
           var name=(err && (err.name||err.message)) ? (err.name||err.message) : (''+err), m;
           if(location.protocol!=='https:' && location.hostname!=='localhost') m='Kamera radi samo preko https://.';
-          else if(/NotAllowed|Permission|Denied/i.test(name)) m='Nema dozvole za kameru. Uključi je za ovaj sajt u podešavanjima pregledača, pa tapni „Uključi kameru".';
-          else if(/NotFound|Overconstrained|NotReadable|Track|Starting/i.test(name)) m='Kamera zauzeta/nedostupna ('+name+'). Zatvori druge aplikacije sa kamerom pa probaj.';
-          else m='Kamera greška: '+name+'. Koristi ručni unos.';
-          showStatus(m); startBtn.style.display='';
+          else if(/NotAllowed|Permission|Denied/i.test(name)) m='Nema dozvole za kameru. Uključi je za ovaj sajt u podešavanjima pregledača.';
+          else if(/NotFound|Overconstrained|NotReadable|Track|Starting/i.test(name)) m='Kamera zauzeta/nedostupna ('+name+'). Zatvori druge aplikacije sa kamerom.';
+          else m='Kamera greška: '+name+'.';
+          cameraFailed(m);
         });
       }
       startBtn.addEventListener('click', resume);
@@ -2290,38 +2299,33 @@ add_action('template_redirect', function () {
       }
       function clearWorker(){ WORKER_PIN=''; WORKER_NAME=''; }
       function showGate(){
-        closeConfirm(); viaPhone=false;
+        closeConfirm(); closeSuccess(); viaPhone=false;
         pinGate.style.display=''; pkTitle.style.display='';
-        workerBar.style.display='none';
+        workerBar.style.display='none'; workerEnd.style.display='none';
         box.style.display='none'; statusEl.style.display='none'; startBtn.style.display='none';
         result.style.display='none';
-        if(manualWrap) manualWrap.style.display='none';
         stopCamera();
         setTimeout(function(){ pinInput.value=''; try{ pinInput.focus(); }catch(e){} }, 50);
+      }
+      // Kad kamera u pregledaču ne radi: uputi na kameru telefona (ona vodi pravo na /skener).
+      function cameraFailed(msg){
+        showStatus(msg+' Skeniraj QR kamerom telefona.');
+        startBtn.style.display='';
       }
       function pinSubmit(){
         var p=(pinInput.value||'').replace(/\D/g,'');
         if(p.length<4){ pinInput.focus(); return; }
         pinGo.disabled=true;
-        if(START_CODE){ pinStatus.textContent='Proveravam…'; } // kartica je već poznata, kamera ne treba
-        else {
-          pinStatus.textContent='Palim kameru…';
-          // Kameru palimo ODMAH u okviru ovog tapa (iPhone traži gesture). PIN proveravamo u pozadini.
-          pinGate.style.display='none'; pkTitle.style.display='none'; workerBar.style.display='none';
-          box.style.display=''; statusEl.style.display='';
-          if(manualWrap) manualWrap.style.display='';
-          WORKER_PIN=p; // ako kamera pročita QR pre odgovora, zahtev već nosi PIN (server ga proverava)
-          startCamera();
-        }
+        // Prvo šaljemo PIN, pa tek onda palimo kameru: prijava ne sme da zavisi od kamere.
         var fd=new FormData(); fd.append('action','dry65_pk_pin'); fd.append('pin',p);
         fetch(AJAX,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
           pinGo.disabled=false;
           if(j && j.success){
             WORKER_PIN=p; WORKER_NAME=j.data.name;
-            pinStatus.textContent=''; workerBar.style.display='flex'; workerName.textContent=WORKER_NAME;
+            pinStatus.textContent=''; workerBar.style.display='flex'; workerEnd.style.display='block'; workerName.textContent=WORKER_NAME;
             if(START_CODE){
               var c=START_CODE; START_CODE=''; viaPhone=true;
-              pinGate.style.display='none'; pkTitle.style.display='none'; statusEl.style.display=''; if(manualWrap) manualWrap.style.display='';
+              pinGate.style.display='none'; pkTitle.style.display='none'; statusEl.style.display='';
               lookup(c);
             }
           } else {
@@ -2330,6 +2334,15 @@ add_action('template_redirect', function () {
             showGate();
           }
         }).catch(function(){ pinGo.disabled=false; clearWorker(); pinStatus.textContent='Greška u vezi.'; showGate(); });
+
+        if(START_CODE){ pinStatus.textContent='Proveravam…'; return; } // kartica je već poznata, kamera ne treba
+        pinStatus.textContent='Proveravam…';
+        // Kameru palimo u okviru istog tapa (iPhone traži gesture), dok se PIN proverava.
+        pinGate.style.display='none'; pkTitle.style.display='none';
+        box.style.display=''; statusEl.style.display='';
+       
+        WORKER_PIN=p; // ako kamera pročita QR pre odgovora, zahtev već nosi PIN (server ga proverava)
+        try { startCamera(); } catch(e){ starting=false; cameraFailed('Kamera nije krenula.'); }
       }
       pinGo.addEventListener('click', pinSubmit);
       pinInput.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); pinSubmit(); } });
